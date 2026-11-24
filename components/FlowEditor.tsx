@@ -3,7 +3,7 @@ import { Fragment, useId, useMemo, useState } from "react";
 import { DndContext, closestCenter, type DragEndEvent, PointerSensor, KeyboardSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { diatonic, flowCollapsed, flowId, fromChordRow, lineSlots, parseSections, serialize, toChordRow, transposeChord, transposeKey, transposeSections, typeOfLabel, uniqueChords, type Line, type Section } from "@/lib/chordpro";
+import { diatonic, fillVerseChords, flowCollapsed, flowId, fromChordRow, lineSlots, parseSections, serialize, toChordRow, transposeChord, transposeKey, transposeSections, typeOfLabel, uniqueChords, type Line, type Section } from "@/lib/chordpro";
 import type { SetlistItem } from "@/lib/storage";
 import { SectionLabel, useSheetColors } from "./ChordSheet";
 import { ChevronIcon, CopyIcon, DotsIcon, PencilIcon } from "./icons";
@@ -52,6 +52,9 @@ export function FlowEditor({ item, onChange, collapsible = true }: {
     const copy = { id, count: 1, start: -1, collapsed: false };
     onChange({ content: serialize([...sections, { ...src, id }]), order: orderOf([...groups.slice(0, i + 1), copy, ...groups.slice(i + 1)]) });
   };
+  // hymns: a verse without chords can take the chords of the verse before it (same tune), syllable by syllable
+  const filledVerses = useMemo(() => fillVerseChords(shown, 3).sections, [shown]); // by hand: a little more slack than the bulk fill
+  const modelOf = (si: number) => [...shown.slice(0, si)].reverse().find((m) => m.type === "verse" && m.lines.some((l) => l.chords.length))?.label;
   // chord picker: the song's chords plus the chords of the key
   const options = useMemo(() => [...new Set([...uniqueChords(shown), ...(key ? diatonic(key) : [])])], [shown, key]);
   const setGroup = (i: number, p: Partial<Group>) => setOrder(groups.map((g, k) => (k === i ? { ...g, ...p } : g)).filter((g) => g.count > 0));
@@ -94,6 +97,7 @@ export function FlowEditor({ item, onChange, collapsible = true }: {
                   canDown={i < groups.length - 1}
                   onDuplicate={() => duplicate(i)}
                   options={options}
+                  fill={filledVerses[si] !== shown[si] ? { from: modelOf(si) ?? "Verse 1", apply: () => saveSection(si, filledVerses[si]) } : undefined}
                 />
               );
             })}
@@ -122,23 +126,24 @@ export function FlowEditor({ item, onChange, collapsible = true }: {
   );
 }
 
-function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove, canUp, canDown, onDuplicate, options }: {
+function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove, canUp, canDown, onDuplicate, options, fill }: {
   sortId: string; s: Section; group: Group; collapsible: boolean; onToggle: () => void; onCount: (n: number) => void; onSave: (s: Section) => void;
   onMove: (by: number) => void; canUp: boolean; canDown: boolean; onDuplicate: () => void; options: string[];
+  fill?: { from: string; apply: () => void }; // a chordless verse that can take an earlier verse's chords
 }) {
   const expanded = !group.collapsed;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: sortId });
   const [editing, setEditing] = useState<number | null>(null);
   // a new line being typed, to go in at this index; blank lines are not stored, so it is only saved once it has content
-  const [adding, setAdding] = useState<number | null>(null);
+  const [adding, setAdding] = useState<{ at: number; melody: boolean } | null>(null);
   const blank = (l: Line) => !l.text.trim() && !l.chords.length;
   const insert = (at: number, l: Line) => setLines([...s.lines.slice(0, at), l, ...s.lines.slice(at)]);
-  const draft = (at: number) => (
+  const draft = (at: number, melody: boolean) => (
     <LineEditor
       key={"new" + at}
-      line={{ text: "", chords: [] }}
+      line={{ text: "", chords: [], ...(melody ? { melody } : {}) }}
       onSave={(nl) => { if (!blank(nl)) insert(at, nl); setAdding(null); }}
-      onAddBelow={(nl) => { if (!blank(nl)) { insert(at, nl); setAdding(at + 1); } }}
+      onAddBelow={(nl) => { if (!blank(nl)) { insert(at, nl); setAdding({ at: at + 1, melody }); } }}
       onDelete={() => setAdding(null)}
       onCancel={() => setAdding(null)}
     />
@@ -164,6 +169,11 @@ function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove
           </button>
         )}
         {group.count > 1 && <span className="grid h-7 min-w-7 place-items-center rounded-full bg-[#2b3a8c] px-1.5 text-xs font-black text-white" aria-label={`diulang ${group.count} kali`}>{group.count}X</span>}
+        {fill && (
+          <button type="button" onClick={fill.apply} className="h-7 rounded-full bg-accent-soft px-3 text-xs font-bold text-accent hover:brightness-125" title="Bait dengan melodi yang sama: chord ditaruh di suku kata yang sama">
+            Salin chord dari {fill.from}
+          </button>
+        )}
         {collapsible && <button
           type="button"
           onClick={onToggle}
@@ -195,7 +205,7 @@ function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove
 
       {expanded && (
         <div className="mt-1 space-y-1 text-[16px] leading-tight">
-          {adding === 0 && draft(0)}
+          {adding?.at === 0 && draft(0, adding.melody)}
           {s.lines.map((l, k) => (
             <Fragment key={k}>
             {editing === k ? (
@@ -203,7 +213,7 @@ function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove
                 key={k}
                 line={l}
                 onSave={(nl) => { setLines(s.lines.map((x, j) => (j === k ? nl : x))); setEditing(null); }}
-                onAddBelow={(nl) => { setLines(s.lines.map((x, j) => (j === k ? nl : x))); setEditing(null); setAdding(k + 1); }}
+                onAddBelow={(nl) => { setLines(s.lines.map((x, j) => (j === k ? nl : x))); setEditing(null); setAdding({ at: k + 1, melody: !!l.melody }); }}
                 onDelete={() => { setLines(s.lines.filter((_, j) => j !== k)); setEditing(null); }}
                 onCancel={() => setEditing(null)}
               />
@@ -214,13 +224,18 @@ function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove
                 options={options}
                 onChord={(at, name) => setLines(s.lines.map((x, j) => (j === k ? withChord(x, at, name) : x)))}
                 onEdit={() => (setAdding(null), setEditing(k))}
+                onRepeat={(n) => setLines(s.lines.map((x, j) => (j === k ? { ...x, repeat: n > 1 ? n : undefined } : x)))}
+                onMelodyBelow={() => (setEditing(null), setAdding({ at: k + 1, melody: true }))}
               />
             )}
-            {adding === k + 1 && draft(k + 1)}
+            {adding?.at === k + 1 && draft(k + 1, adding.melody)}
             </Fragment>
           ))}
           {adding === null && editing === null && (
-            <button type="button" onClick={() => setAdding(s.lines.length)} className="px-1 text-sm text-muted opacity-0 transition hover:text-ink focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">+ Tambah baris</button>
+            <span className="flex gap-3 px-1 text-sm text-muted opacity-0 transition focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+              <button type="button" onClick={() => setAdding({ at: s.lines.length, melody: false })} className="hover:text-ink">+ Tambah baris</button>
+              <button type="button" onClick={() => setAdding({ at: s.lines.length, melody: true })} className="hover:text-ink" title="Melodi gitar/intro dalam not angka (1 2 3 …), tidak ikut transpose">+ Not angka</button>
+            </span>
           )}
         </div>
       )}
@@ -228,26 +243,39 @@ function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove
   );
 }
 
-/** Two aligned monospace rows, like a chord sheet on paper: chords on top, lyric below. Enter saves, Esc cancels. */
+/**
+ * Two aligned monospace rows, like a chord sheet on paper: chords on top, lyric below. Enter saves, Esc cancels.
+ * A melody line has one row of number notation instead. The line's repeat (2x…) is kept.
+ */
 function LineEditor({ line, onSave, onAddBelow, onDelete, onCancel }: { line: Line; onSave: (l: Line) => void; onAddBelow: (l: Line) => void; onDelete: () => void; onCancel: () => void }) {
   const start = toChordRow(line);
   const [chords, setChords] = useState(start.chords);
   const [text, setText] = useState(start.text);
+  const keep = (l: Line): Line => ({ ...l, ...(line.repeat ? { repeat: line.repeat } : {}), ...(line.melody ? { melody: true, chords: [] } : {}) });
+  const result = () => keep(line.melody ? { text: text.trim(), chords: [] } : fromChordRow(chords, text));
   const keys = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") { e.preventDefault(); (e.shiftKey ? onAddBelow : onSave)(fromChordRow(chords, text)); }
+    if (e.key === "Enter") { e.preventDefault(); (e.shiftKey ? onAddBelow : onSave)(result()); }
     if (e.key === "Escape") onCancel();
   };
   const field = "block w-full bg-transparent px-1 py-0.5 outline-none";
   return (
     <div className="my-1 rounded-md bg-black/40 p-1 font-mono text-[15px] ring-2 ring-white/70">
-      <input autoFocus value={chords} onChange={(e) => setChords(e.target.value)} onKeyDown={keys} placeholder="G       C        D" aria-label="Chord (di atas lirik)" spellCheck={false} className={`${field} font-bold text-[var(--sheet-chord,var(--accent))] placeholder:text-white/20`} />
-      <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={keys} placeholder="Lirik" aria-label="Lirik" className={`${field} placeholder:text-white/20`} />
+      {line.melody ? (
+        <input autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={keys} placeholder="3 5 6 | 1' 7 6 5 | 3 . 2 1" aria-label="Not angka" spellCheck={false} className={`${field} font-semibold tracking-wide text-[var(--sheet-melody,#f5c451)] placeholder:text-white/20`} />
+      ) : (
+        <>
+          <input autoFocus value={chords} onChange={(e) => setChords(e.target.value)} onKeyDown={keys} placeholder="G       C        D" aria-label="Chord (di atas lirik)" spellCheck={false} className={`${field} font-bold text-[var(--sheet-chord,var(--accent))] placeholder:text-white/20`} />
+          <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={keys} placeholder="Lirik" aria-label="Lirik" className={`${field} placeholder:text-white/20`} />
+        </>
+      )}
       <div className="mt-1 flex flex-wrap items-center gap-1.5 px-1 pb-0.5 font-sans">
-        <button type="button" onClick={() => onSave(fromChordRow(chords, text))} className="btn btn-primary h-8 px-3 text-xs sm:h-8">Simpan</button>
-        <button type="button" onClick={() => onAddBelow(fromChordRow(chords, text))} className="btn h-8 px-3 text-xs sm:h-8">+ Baris di bawah</button>
+        <button type="button" onClick={() => onSave(result())} className="btn btn-primary h-8 px-3 text-xs sm:h-8">Simpan</button>
+        <button type="button" onClick={() => onAddBelow(result())} className="btn h-8 px-3 text-xs sm:h-8">+ Baris di bawah</button>
         <button type="button" onClick={onDelete} className="btn h-8 border-hot/50 px-3 text-xs text-hot hover:border-hot sm:h-8">Hapus baris</button>
         <button type="button" onClick={onCancel} className="h-8 px-2 text-xs font-semibold text-muted hover:text-ink">Batal</button>
-        <span className="ml-auto hidden text-[11px] text-muted sm:inline">Taruh chord tepat di atas suku katanya · Enter simpan · Shift+Enter baris baru</span>
+        <span className="ml-auto hidden text-[11px] text-muted sm:inline">
+          {line.melody ? "Not angka: 1–7, titik/' untuk oktaf, | birama · Enter simpan" : "Taruh chord tepat di atas suku katanya · Enter simpan · Shift+Enter baris baru"}
+        </span>
       </div>
     </div>
   );
@@ -264,7 +292,45 @@ function withChord(l: Line, at: number, name: string): Line {
  * A lyric line split into syllables: tap a syllable to put a chord on it (type it, or pick one of the
  * song's / key's chords), tap a chord to change or remove it. The pencil edits the line's text.
  */
-function SyllableLine({ line, options, onChord, onEdit }: { line: Line; options: string[]; onChord: (at: number, name: string) => void; onEdit: () => void }) {
+const lineTool = "ml-1 grid h-7 min-w-7 place-items-center self-end rounded-full px-1.5 text-xs font-bold text-muted opacity-0 transition hover:bg-white/10 hover:text-ink focus:opacity-100 group-hover/line:opacity-100 [@media(hover:none)]:opacity-100";
+
+/** Repeat (2x → 3x → 4x → none) and "add a melody line below", next to a line's pencil. */
+function LineTools({ line, onEdit, onRepeat, onMelodyBelow }: { line: Line; onEdit: () => void; onRepeat: (n: number) => void; onMelodyBelow: () => void }) {
+  const n = line.repeat ?? 1;
+  return (
+    <>
+      <button type="button" onClick={onEdit} className={`${lineTool} ml-2`} aria-label="Edit teks baris ini" title={line.melody ? "Edit not angka" : "Edit lirik baris ini"}>
+        <PencilIcon className="size-4" />
+      </button>
+      <button type="button" onClick={() => onRepeat(n >= 4 ? 1 : n + 1)} className={`${lineTool} ${n > 1 ? "!opacity-100 bg-white/15 text-ink" : ""}`} aria-label={n > 1 ? `Baris ini diulang ${n} kali, klik untuk ubah` : "Ulangi baris ini"} title="Ulangi baris ini: 2x → 3x → 4x → tidak">
+        {n > 1 ? `${n}x` : "×2"}
+      </button>
+      {!line.melody && (
+        <button type="button" onClick={onMelodyBelow} className={lineTool} aria-label="Tambah not angka di bawah baris ini" title="Tambah melodi not angka di bawah baris ini">
+          ♪+
+        </button>
+      )}
+    </>
+  );
+}
+
+function SyllableLine({ line, options, onChord, onEdit, onRepeat, onMelodyBelow }: {
+  line: Line; options: string[]; onChord: (at: number, name: string) => void; onEdit: () => void; onRepeat: (n: number) => void; onMelodyBelow: () => void;
+}) {
+  if (line.melody)
+    return (
+      <div className="group/line flex items-end rounded px-1 hover:bg-white/[.04]">
+        <button type="button" onClick={onEdit} className="flex items-end gap-2 rounded font-mono font-semibold tracking-wide text-[var(--sheet-melody,#f5c451)] hover:bg-white/10" title="Klik untuk edit not angka">
+          <span aria-hidden className="opacity-70">♪</span>
+          {line.text || <span className="text-muted">(not angka kosong)</span>}
+        </button>
+        <LineTools line={line} onEdit={onEdit} onRepeat={onRepeat} onMelodyBelow={onMelodyBelow} />
+      </div>
+    );
+  return <ChordLine line={line} options={options} onChord={onChord} tools={<LineTools line={line} onEdit={onEdit} onRepeat={onRepeat} onMelodyBelow={onMelodyBelow} />} />;
+}
+
+function ChordLine({ line, options, onChord, tools }: { line: Line; options: string[]; onChord: (at: number, name: string) => void; tools: React.ReactNode }) {
   const [pick, setPick] = useState<{ at: number; value: string } | null>(null);
   const list = useId();
   const { items, after } = lineSlots(line);
@@ -331,9 +397,7 @@ function SyllableLine({ line, options, onChord, onEdit }: { line: Line; options:
           </span>
         ))}
         {!line.text && !line.chords.length && <span className="self-end text-sm text-muted">(baris kosong)</span>}
-        <button type="button" onClick={onEdit} className="ml-2 grid size-7 place-items-center self-end rounded-full text-muted opacity-0 transition hover:bg-white/10 hover:text-ink focus:opacity-100 group-hover/line:opacity-100 [@media(hover:none)]:opacity-100" aria-label="Edit teks baris ini" title="Edit lirik baris ini">
-          <PencilIcon className="size-4" />
-        </button>
+        {tools}
       </div>
       {pick && (
         // quick picks; mousedown keeps the chord input focused so the tap lands here, not on blur

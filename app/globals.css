@@ -181,7 +181,7 @@ body {
 .flow .chord-sheet section > div { break-inside: avoid; }
 .flow .chord-sheet section > div:first-child { break-after: avoid; margin-bottom: 0.4em; }
 .flow .section-tag, .flow .section-badge { font-size: 0.72em; }
-.print-page { --tag-ink: #ffffff; } /* white paper: tag text white, like the white stage */
+.print-page { --tag-ink: #ffffff; --sheet-melody: #8a5a00; } /* white paper: tag text white, like the white stage */
 @page { size: A4; margin: 0; }
 @media print {
   html, body, .print-root, #content { background: #fff !important; min-height: 0 !important; padding: 0 !important; }
@@ -203,6 +203,7 @@ body {
   --accent: #0e8a3d; --accent-soft: rgb(14 138 61 / 0.12);
   --track: rgb(0 0 0 / 0.18);
   --tag-ink: #ffffff; /* part tags: text in the page color */
+  --sheet-melody: #a16207; /* number-notation melody lines, readable on white */
 }
 /* the colors picked for the white page (Aa while the page is white) */
 .stage-light .chord-sheet { color: var(--sheet-lyric-light) !important; --sheet-chord: var(--sheet-chord-light) !important; }
@@ -214,3 +215,6 @@ body {
   --ink: #ffffff; --dark: #ffffff; --on-dark: #000000; --muted: #b3b3b3; --line: rgb(255 255 255 / 0.1);
   --accent: var(--green); --accent-soft: rgb(30 215 96 / 0.14);
 }
+
+/* repeat badges on a white page */
+.stage-light .chord-sheet [aria-label^='diulang']:not(.section-badge), .print-page .chord-sheet [aria-label^='diulang']:not(.section-badge) { background: rgb(0 0 0 / 0.1); }

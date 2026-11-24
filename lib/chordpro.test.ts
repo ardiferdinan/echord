@@ -296,3 +296,35 @@ test("import: chord lines with semicolons and long dashes", async () => {
   assert.deepEqual(secs.flatMap((s) => s.lines.flatMap((l) => l.chords.map((c) => c.name))), ["D", "C", "D"]);
   assert.ok(!secs.some((s) => s.lines.some((l) => /[•;–]/.test(l.text))));
 });
+
+test("line repeats and melody (number notation) lines round-trip", async () => {
+  const { parseSections, serialize, transposeSections } = await import("./chordpro");
+  const src = "{start_of_part: Intro}\n[D] [A] [G] (2x)\n{melody: 3 5 6 | 1' 7 6 5 (3x)}\nKu ber[C]serah\n{end_of_part}";
+  const [s] = parseSections(src);
+  assert.equal(s.lines[0].repeat, 2);
+  assert.deepEqual(s.lines[0].chords.map((c) => c.name), ["D", "A", "G"]);
+  assert.deepEqual(s.lines[0].chords.map((c) => c.at), [0, 1, 2]); // the mark does not move the chords
+  assert.deepEqual(parseSections(serialize([s]))[0].lines[0].chords.map((c) => c.at), [0, 1, 2]);
+  assert.deepEqual({ ...s.lines[1] }, { text: "3 5 6 | 1' 7 6 5", chords: [], melody: true, repeat: 3 });
+  assert.equal(s.lines[2].repeat, undefined);
+  assert.equal(parseSections(serialize([s]))[0].lines.map((l) => JSON.stringify(l)).join(), s.lines.map((l) => JSON.stringify(l)).join()); // round trip
+  const [t] = transposeSections([s], 2);
+  assert.equal(t.lines[1].text, "3 5 6 | 1' 7 6 5"); // numbers are relative to the key: unchanged
+  assert.equal(parseSections("{start_of_verse: V}\n2x\n{end_of_verse}")[0].lines[0].text, "2x"); // a bare "2x" line stays text
+});
+
+test("hymn verses take the first verse's chords, syllable by syllable", async () => {
+  const { parseSections, fillVerseChords, copyChordsBySyllable } = await import("./chordpro");
+  const src = "{start_of_verse: Verse 1}\n[D]Dunia gemar dan [D]soraklah!\nRa[G]ja[A]mu [Bm]lahirlah;\n{end_of_verse}\n\n{start_of_verse: Verse 2}\nDunia gemar dan nyanyilah!\nTuhanmu bertakhta;\n{end_of_verse}\n\n{start_of_chorus: Reff}\nHaleluya\n{end_of_chorus}";
+  const { sections, filled } = fillVerseChords(parseSections(src));
+  assert.equal(filled, 1);
+  const v2 = sections[1].lines;
+  assert.deepEqual(v2[0].chords.map((c) => [c.name, v2[0].text.slice(c.at, c.at + 4)]), [["D", "Duni"], ["D", "nyan"]]);
+  assert.deepEqual(v2[1].chords.map((c) => [c.name, v2[1].text.slice(c.at, c.at + 3)]), [["G", "han"], ["A", "mu "], ["Bm", "ber"]]);
+  assert.equal(sections[2].lines[0].chords.length, 0); // only verses
+  // a chord in the pause between words stays in the pause; a dash is not a syllable
+  const gap = copyChordsBySyllable(parseSections("{start_of_verse: V}\nsa[C]ma,[F]  ber[C]sama [C/G]nya - [G]nyi[C]lah.\n{end_of_verse}")[0].lines[0], { text: "sorak, bersoraklah terus.", chords: [] })!;
+  assert.deepEqual(gap.chords.map((c) => [c.name, gap.text.slice(c.at, c.at + 3)]), [["C", "rak"], ["F", " be"], ["C", "sor"], ["C/G", "lah"], ["G", "ter"], ["C", "rus"]]);
+  // a line with a different tune (many more syllables) is not forced
+  assert.equal(copyChordsBySyllable(v2[0], { text: "satu dua tiga empat lima enam tujuh delapan sembilan", chords: [] }), null);
+});

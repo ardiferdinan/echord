@@ -2,7 +2,11 @@
 // Line model: text + chords placed at character positions.
 
 export type ChordAt = { at: number; name: string };
-export type Line = { text: string; chords: ChordAt[] };
+/** repeat: play this line n times ("(2x)" at the end of the line); melody: a number-notation line for a melody ({melody: 3 5 6 | 1' 7 6}) */
+export type Line = { text: string; chords: ChordAt[]; repeat?: number; melody?: boolean };
+
+// "(2x)", "(x3)", "2x", "x2", "×2" at the end of a line = repeat it
+const REPEAT = /\s*\(?\s*(?:[x×]\s*([2-9])|([2-9])\s*[x×])\s*\)?\s*$/i;
 export type SectionType = "verse" | "chorus" | "prechorus" | "bridge" | "part";
 /** collapsed: shown as the part tag + [...] only (a setlist flow entry marked "s3*"). */
 export type Section = {
@@ -93,7 +97,13 @@ function parseLine(raw: string): Line {
     last = re.lastIndex;
   }
   text += raw.slice(last);
-  return { text: text.replace(/\s+$/, ""), chords };
+  text = text.replace(/\s+$/, "");
+  const rep = text.match(REPEAT);
+  // a repeat mark needs something before it: a lyric or chords (a line that is only "2x" stays text)
+  if (rep && (rep.index! > 0 || chords.length)) {
+    return { text: text.slice(0, rep.index), chords, repeat: Number(rep[1] ?? rep[2]) }; // chords keep their places
+  }
+  return { text, chords };
 }
 
 export function parseSections(content: string): Section[] {
@@ -112,6 +122,11 @@ export function parseSections(content: string): Section[] {
         const t = ({ c: "chorus", v: "verse", b: "bridge" } as Record<string, string>)[so[1]] ?? so[1];
         open(val || t[0].toUpperCase() + t.slice(1), typeOfLabel(val || t));
       } else if (/^(end_of_|eo)/.test(name)) cur = null;
+      else if (/^(melody|not|m)$/i.test(name)) {
+        if (!cur) open("Lagu", "part");
+        const rep = val.match(REPEAT);
+        cur!.lines.push({ text: rep ? val.slice(0, rep.index) : val, chords: [], melody: true, ...(rep ? { repeat: Number(rep[1] ?? rep[2]) } : {}) });
+      }
       continue; // other directives (title, key, comment...) are ignored here
     }
     if (!cur) {
@@ -124,7 +139,9 @@ export function parseSections(content: string): Section[] {
   return sections;
 }
 
-export function lineToChordPro(l: Line) {
+export function lineToChordPro(l: Line): string {
+  const rep = l.repeat && l.repeat > 1 ? ` (${l.repeat}x)` : "";
+  if (l.melody) return `{melody: ${l.text}${rep}}`;
   let out = "";
   let pos = 0;
   for (const c of [...l.chords].sort((a, b) => a.at - b.at)) {
@@ -132,7 +149,7 @@ export function lineToChordPro(l: Line) {
     out += l.text.slice(pos, at).padEnd(at - pos, " ") + `[${c.name}]`;
     pos = at;
   }
-  return out + l.text.slice(pos);
+  return out + l.text.slice(pos) + rep;
 }
 
 const DIRECTIVE: Record<SectionType, string> = {
@@ -388,3 +405,54 @@ export function presetOrder(sections: Section[], preset: Preset): string[] {
 /** Which preset an order is, if any ("custom" otherwise). */
 export const presetOf = (sections: Section[], order: string[]): Preset | "custom" =>
   PRESETS.find((p) => presetOrder(sections, p.id).join() === order.join())?.id ?? "custom";
+
+// ---------- hymns: later verses sung to the first verse's chords ----------
+/** Each syllable of a line as [start, end) character positions; dashes and other non-letters are not syllables. */
+function syllableSpans(text: string) {
+  return [...text.matchAll(/\S+/g)]
+    .filter((m) => /\p{L}/u.test(m[0]))
+    .flatMap((m) => syllables(m[0]).map((x) => [m.index! + x.at, m.index! + x.at + x.s.length] as const));
+}
+
+/**
+ * The chords of one line put on another line with the same tune: each chord goes to the syllable with
+ * the same number; a chord in the gap after a syllable goes to the gap after the same syllable; a chord
+ * past the end stays past the end. null when the lines differ by more than `slack` syllables.
+ */
+export function copyChordsBySyllable(from: Line, to: Line, slack = 1): Line | null {
+  if (!from.chords.length) return to;
+  const a = syllableSpans(from.text), b = syllableSpans(to.text);
+  if (!a.length || !b.length || Math.abs(a.length - b.length) > slack) return null;
+  const chords = from.chords.map((c) => {
+    if (c.at >= from.text.length || c.at >= a.at(-1)![1]) return { ...c, at: Math.max(to.text.length, b.at(-1)![1]) + Math.max(0, c.at - Math.max(from.text.length, a.at(-1)![1])) };
+    let i = 0;
+    while (i + 1 < a.length && a[i + 1][0] <= c.at) i++; // last syllable starting at or before the chord
+    const t = b[Math.min(i, b.length - 1)];
+    if (c.at < a[i][1]) return { ...c, at: t[0] }; // on the syllable
+    const next = b[Math.min(i, b.length - 1) + 1]?.[0] ?? Infinity; // in the gap after it
+    return { ...c, at: Math.min(t[1] + 1, next - 1 >= t[1] ? next - 1 : t[1]) };
+  });
+  return { ...to, chords };
+}
+
+/**
+ * Verses with lyrics but no chords get the chords of the nearest earlier verse that has them (same
+ * number of lines, every line about the same length). Returns the sections and how many verses were filled.
+ */
+export function fillVerseChords(sections: Section[], slack = 1): { sections: Section[]; filled: number } {
+  let filled = 0;
+  const hasChords = (s: Section) => s.lines.some((l) => l.chords.length);
+  const out = sections.map((s, i) => {
+    if (s.type !== "verse" || hasChords(s) || !s.lines.some((l) => l.text.trim())) return s;
+    const model = sections.slice(0, i).reverse().find((m) => m.type === "verse" && hasChords(m));
+    const lyricLines = (x: Section) => x.lines.filter((l) => !l.melody && (l.text.trim() || l.chords.length));
+    if (!model || lyricLines(model).length !== lyricLines(s).length) return s;
+    const src = lyricLines(model);
+    let k = 0;
+    const lines = s.lines.map((l) => (l.melody || !(l.text.trim() || l.chords.length) ? l : copyChordsBySyllable(src[k++], l, slack)));
+    if (lines.some((l) => l === null)) return s;
+    filled++;
+    return { ...s, lines: lines as Line[] };
+  });
+  return { sections: out, filled };
+}

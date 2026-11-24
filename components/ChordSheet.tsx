@@ -24,8 +24,31 @@ function units(line: Line) {
 
 type ChordHandlers = { onEnter: (c: string, el: HTMLElement) => void; onLeave: () => void; onTap: (c: string, el: HTMLElement) => void };
 
+/** "2x" after a line that is played several times. */
+export const RepeatMark = ({ n }: { n?: number }) =>
+  n && n > 1 ? (
+    <span className="ml-[0.5em] inline-grid h-[1.3em] place-items-center self-end rounded-full bg-white/15 px-[0.45em] text-[0.7em] font-black leading-none tabular-nums" aria-label={`diulang ${n} kali`}>
+      {n}x
+    </span>
+  ) : null;
+
 function SheetLine({ line, h, label }: { line: Line; h?: ChordHandlers; label: (c: string) => string }) {
-  if (!line.chords.length) return <div className="min-h-[1.5em] whitespace-pre-wrap">{line.text}</div>;
+  // number notation for a melody (key-relative, so it never transposes)
+  if (line.melody)
+    return (
+      <div className="melody-line flex min-h-[1.5em] items-end gap-[0.4em] font-mono text-[0.92em] font-semibold tracking-wide text-[var(--sheet-melody,#f5c451)]">
+        <span aria-hidden className="opacity-70">♪</span>
+        <span className="whitespace-pre-wrap" aria-label={`Not angka: ${line.text}`}>{line.text}</span>
+        <RepeatMark n={line.repeat} />
+      </div>
+    );
+  if (!line.chords.length)
+    return (
+      <div className="flex min-h-[1.5em] items-end whitespace-pre-wrap">
+        {line.text}
+        <RepeatMark n={line.repeat} />
+      </div>
+    );
   return (
     <div className="flex flex-wrap items-end">
       {units(line).map((u, i) => (
@@ -48,6 +71,7 @@ function SheetLine({ line, h, label }: { line: Line; h?: ChordHandlers; label: (
           {line.text && <span className="whitespace-pre">{u.text || " "}</span>}
         </span>
       ))}
+      <RepeatMark n={line.repeat} />
     </div>
   );
 }
