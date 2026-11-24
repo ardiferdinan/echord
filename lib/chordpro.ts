@@ -210,7 +210,7 @@ function chordWord(raw: string) {
   return alt && isChord(alt[1]) && isChord(alt[2]) ? alt[1] : null;
 }
 
-function chordTokens(line: string) {
+function chordTokensRaw(line: string) {
   const out: ChordAt[] = [];
   const re = /\S+/g;
   let m;
@@ -232,6 +232,12 @@ function chordTokens(line: string) {
 export type Imported = { title?: string; artist?: string; key: string; content: string };
 
 export function importText(raw: string): Imported {
+  // a chord line may end in a repeat mark: "| E  F#m  A  • | (4x)"
+  const chordTokens = (l: string) => chordTokensRaw(l.replace(REPEAT, ""));
+  const repeatOf = (l: string) => {
+    const m = l.match(REPEAT);
+    return m && m.index! > 0 && chordTokensRaw(l.slice(0, m.index)) ? Number(m[1] ?? m[2]) : undefined;
+  };
   const lines = raw.replace(/\r/g, "").replace(/\t/g, "    ").split("\n");
   let title: string | undefined, artist: string | undefined;
 
@@ -300,10 +306,12 @@ export function importText(raw: string): Imported {
       // merge chord line with lyric line below it, by column
       const lastAt = ch.at(-1)!.at;
       const text = noBrackets(next.replace(/\s+$/, ""));
-      push({ text: lastAt > text.length ? text.padEnd(lastAt, " ") : text, chords: ch });
+      const rep = repeatOf(line);
+      push({ text: lastAt > text.length ? text.padEnd(lastAt, " ") : text, chords: ch, ...(rep ? { repeat: rep } : {}) });
       i++;
     } else {
-      push({ text: "", chords: ch.map((c, k) => ({ at: k, name: c.name })) });
+      const rep = repeatOf(line);
+      push({ text: "", chords: ch.map((c, k) => ({ at: k, name: c.name })), ...(rep ? { repeat: rep } : {}) });
     }
   }
   for (const s of sections) while (s.lines.length && !s.lines.at(-1)!.text && !s.lines.at(-1)!.chords.length) s.lines.pop();
@@ -322,22 +330,36 @@ export function diatonic(key: string) {
   return steps.map((s, i) => shiftNote(m[1], s, flats) + quals[i]);
 }
 
-// Rough syllable split for click targets (good for Indonesian, OK for English):
-// consonants + vowel group, keeping one consonant when two consonants follow ("ber-te-ri-ma").
-const SYL = /[^aeiou]*[aeiou]+(?:[^aeiou]*$|[^aeiou](?=[^aeiou]))?/gi;
+// Syllables, Indonesian rules (good enough for English): one consonant between vowels starts the next
+// syllable (ka-sih), of two the second does (ber-te-ri-ma); ng, ny, sy, kh count as one consonant
+// (nya-nyi, me-ngang-kat); ai, au, oi, ei stay one vowel (pu-lau), other vowel pairs split (di-a).
+const VOWEL = /[aeiouàáâäèéêëìíîïòóôöùúûü]/i;
+const DIPHTHONG = /^(ai|au|oi|ei)$/i;
+const DIGRAPH = /^(ng|ny|sy|kh)/i;
 export function syllables(word: string): { at: number; s: string }[] {
-  const out: { at: number; s: string }[] = [];
-  let pos = 0;
-  for (const m of word.matchAll(SYL)) {
-    if (m.index !== pos) break;
-    out.push({ at: pos, s: m[0] });
-    pos += m[0].length;
+  // vowel nuclei: [start, end), a run of vowels split where it is not a diphthong
+  const nuclei: [number, number][] = [];
+  for (let i = 0; i < word.length; ) {
+    if (!VOWEL.test(word[i])) { i++; continue; }
+    let j = i + 1;
+    if (j < word.length && VOWEL.test(word[j]) && DIPHTHONG.test(word.slice(i, j + 1))) j++;
+    nuclei.push([i, j]);
+    i = j;
   }
-  if (pos < word.length) {
-    if (out.length) out[out.length - 1].s += word.slice(pos);
-    else out.push({ at: 0, s: word });
+  if (nuclei.length < 2) return [{ at: 0, s: word }];
+  const starts = [0];
+  for (let n = 1; n < nuclei.length; n++) {
+    const from = nuclei[n - 1][1], to = nuclei[n][0];
+    // consonant units between the two vowels (digraphs as one), skipping non-letters like ' or -
+    const units: number[] = [];
+    for (let i = from; i < to; ) {
+      if (!/\p{L}/u.test(word[i])) { i++; continue; }
+      units.push(i);
+      i += DIGRAPH.test(word.slice(i, to)) ? 2 : 1;
+    }
+    starts.push(units.length === 0 ? to : units.length === 1 ? units[0] : units[1]);
   }
-  return out;
+  return starts.map((at, k) => ({ at, s: word.slice(at, starts[k + 1]) }));
 }
 
 // ---------- chords-over-lyrics rows (the visual line editor) ----------
@@ -423,14 +445,21 @@ export function copyChordsBySyllable(from: Line, to: Line, slack = 1): Line | nu
   if (!from.chords.length) return to;
   const a = syllableSpans(from.text), b = syllableSpans(to.text);
   if (!a.length || !b.length || Math.abs(a.length - b.length) > slack) return null;
+  // a syllable more or less sits somewhere mid-line: the first half counts from the start, the second
+  // half from the end, so the closing chords stay on the closing syllables; never two on one syllable
+  const target = (i: number) => Math.max(0, Math.min(b.length - 1, i < a.length / 2 ? i : i - (a.length - b.length)));
+  let prev = -1, prevSrc = -1;
   const chords = from.chords.map((c) => {
     if (c.at >= from.text.length || c.at >= a.at(-1)![1]) return { ...c, at: Math.max(to.text.length, b.at(-1)![1]) + Math.max(0, c.at - Math.max(from.text.length, a.at(-1)![1])) };
     let i = 0;
     while (i + 1 < a.length && a[i + 1][0] <= c.at) i++; // last syllable starting at or before the chord
-    const t = b[Math.min(i, b.length - 1)];
-    if (c.at < a[i][1]) return { ...c, at: t[0] }; // on the syllable
-    const next = b[Math.min(i, b.length - 1) + 1]?.[0] ?? Infinity; // in the gap after it
-    return { ...c, at: Math.min(t[1] + 1, next - 1 >= t[1] ? next - 1 : t[1]) };
+    let j = target(i);
+    if (i > prevSrc && j <= prev && prev + 1 < b.length) j = prev + 1; // a later syllable keeps a later place
+    prev = j;
+    prevSrc = i;
+    if (c.at < a[i][1]) return { ...c, at: b[j][0] }; // on the syllable
+    const next = b[j + 1]?.[0] ?? Infinity; // in the gap after it
+    return { ...c, at: Math.min(b[j][1] + 1, next - 1 >= b[j][1] ? next - 1 : b[j][1]) };
   });
   return { ...to, chords };
 }

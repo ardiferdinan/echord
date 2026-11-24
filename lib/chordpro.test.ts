@@ -105,6 +105,15 @@ test("syllables", () => {
   assert.equal(s("KasihMu,"), "Ka-sih-Mu,");
   assert.equal(s("my"), "my");
   assert.deepEqual(syllables("saya").map((x) => x.at), [0, 2]);
+  // Indonesian digraphs and vowel pairs
+  assert.equal(s("Bernyanyilah,"), "Ber-nya-nyi-lah,");
+  assert.equal(s("mengangkat"), "me-ngang-kat");
+  assert.equal(s("syukur"), "syu-kur");
+  assert.equal(s("pulau"), "pu-lau");
+  assert.equal(s("Dia"), "Di-a");
+  assert.deepEqual(syllables("selama-lamanya").map((x) => x.s), ["se", "la", "ma-", "la", "ma", "nya"]); // the dash stays with the syllable before it
+  assert.equal(s("s'gala"), "s'ga-la");
+  assert.equal(s("berserah"), "ber-se-rah");
 });
 
 test("shared setlist is sanitized", async () => {
@@ -327,4 +336,10 @@ test("hymn verses take the first verse's chords, syllable by syllable", async ()
   assert.deepEqual(gap.chords.map((c) => [c.name, gap.text.slice(c.at, c.at + 3)]), [["C", "rak"], ["F", " be"], ["C", "sor"], ["C/G", "lah"], ["G", "ter"], ["C", "rus"]]);
   // a line with a different tune (many more syllables) is not forced
   assert.equal(copyChordsBySyllable(v2[0], { text: "satu dua tiga empat lima enam tujuh delapan sembilan", chords: [] }), null);
+});
+
+test("import: chord lines that end in a repeat mark", async () => {
+  const { importText, parseSections } = await import("./chordpro");
+  const [s] = parseSections(importText("[ Intro ]\n| E  F#m  A   • | (4x)\n| A  F#m  C#m B | (2x)\n").content);
+  assert.deepEqual(s.lines.map((l) => [l.chords.map((c) => c.name).join(" "), l.text, l.repeat]), [["E F#m A", "", 4], ["A F#m C#m B", "", 2]]);
 });
