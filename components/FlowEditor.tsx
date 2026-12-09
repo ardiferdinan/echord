@@ -28,10 +28,12 @@ const tool = "grid size-8 place-items-center rounded-full text-muted transition 
  * Edit a setlist song in place: the flow as a list of part tags (a part already played shows [...],
  * a repeat right after itself shows 2X), lines edited right where they are (chords over lyrics).
  */
-export function FlowEditor({ item, onChange, collapsible = true }: {
+export function FlowEditor({ item, onChange, collapsible = true, moveTargets }: {
   item: Pick<SetlistItem, "content" | "order" | "transpose" | "originalKey">;
   onChange: (p: Partial<Pick<SetlistItem, "content" | "order">>) => void;
   collapsible?: boolean; // song form: the flow IS the song, nothing to collapse
+  /** medley: other songs a part can move to; go gets the part (song key), how often it plays and this song's flow without it */
+  moveTargets?: { label: string; go: (s: Section, count: number, rest: string[]) => void }[];
 }) {
   const sections = useMemo(() => parseSections(item.content), [item.content]);
   const key = item.originalKey ? transposeKey(item.originalKey, item.transpose) : undefined;
@@ -96,6 +98,7 @@ export function FlowEditor({ item, onChange, collapsible = true }: {
                   canUp={i > 0}
                   canDown={i < groups.length - 1}
                   onDuplicate={() => duplicate(i)}
+                  moveTo={moveTargets?.map((t) => ({ label: t.label, go: () => t.go(sections[si], g.count, orderOf(groups.filter((_, k) => k !== i))) }))}
                   options={options}
                   fill={filledVerses[si] !== shown[si] ? { from: modelOf(si) ?? "Verse 1", apply: () => saveSection(si, filledVerses[si]) } : undefined}
                 />
@@ -126,9 +129,10 @@ export function FlowEditor({ item, onChange, collapsible = true }: {
   );
 }
 
-function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove, canUp, canDown, onDuplicate, options, fill }: {
+function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove, canUp, canDown, onDuplicate, moveTo, options, fill }: {
   sortId: string; s: Section; group: Group; collapsible: boolean; onToggle: () => void; onCount: (n: number) => void; onSave: (s: Section) => void;
   onMove: (by: number) => void; canUp: boolean; canDown: boolean; onDuplicate: () => void; options: string[];
+  moveTo?: { label: string; go: () => void }[];
   fill?: { from: string; apply: () => void }; // a chordless verse that can take an earlier verse's chords
 }) {
   const expanded = !group.collapsed;
@@ -195,6 +199,9 @@ function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove
                 {group.count > 1 && <li><button type="button" role="menuitem" className={menuItem} onClick={() => { onCount(group.count - 1); close(); }}>Kurangi ulangan</button></li>}
                 <li><button type="button" role="menuitem" className={menuItem} onClick={() => { setNaming(true); close(); }}>Ganti nama</button></li>
                 <li><button type="button" role="menuitem" className={menuItem} onClick={() => { onDuplicate(); close(); }}>Duplikat di bawahnya</button></li>
+                {moveTo?.map((t) => (
+                  <li key={t.label}><button type="button" role="menuitem" className={menuItem} onClick={() => { t.go(); close(); }}>Pindahkan ke {t.label}</button></li>
+                ))}
                 <li role="separator" className="my-1 border-t border-white/10" />
                 <li><button type="button" role="menuitem" className={`${menuItem} !text-hot`} onClick={() => { onCount(0); close(); }}>Hapus dari alur</button></li>
               </ul>

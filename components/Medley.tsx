@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { PRESETS, flowId, parseSections, presetOf, presetOrder, transposeKey, type Preset } from "@/lib/chordpro";
+import { PRESETS, flowId, parseSections, presetOf, presetOrder, serialize, transposeKey, transposeSections, type Preset, type Section } from "@/lib/chordpro";
 import type { SetlistItem } from "@/lib/storage";
 import { TransposeControl } from "./Controls";
 import { FlowEditor } from "./FlowEditor";
@@ -30,6 +30,20 @@ export function MedleyCard({ item, n, onChange, onRemove, onSplit, onMergeNext }
     setParts(next);
   };
 
+  /**
+   * A part of song k moves into song j: it sounds the same there (chords re-keyed to song j's transpose),
+   * goes at the end when j comes before k (outro of j) or at the start when after (lead-in of j).
+   */
+  const movePart = (k: number, j: number, s: Section, count: number, rest: string[]) => {
+    const from = parts[k], to = parts[j];
+    const sections = parseSections(to.content);
+    const id = "s" + sections.length;
+    const [moved] = transposeSections([{ ...s, id }], from.transpose - to.transpose, to.originalKey ?? undefined);
+    const entries: string[] = Array(count).fill(id);
+    const order = j < k ? [...to.order, ...entries] : [...entries, ...to.order];
+    setParts(parts.map((x, i) => (i === k ? { ...x, order: rest } : i === j ? { ...x, content: serialize([...sections, moved]), order } : x)));
+  };
+
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={`relative rounded-md transition ${open ? "bg-white/5" : "hover:bg-white/10"} ${isDragging ? "z-10 bg-card-hover ring-2 ring-brand" : ""}`}>
       <div className="flex min-h-16 items-center gap-3 px-2 py-2 sm:px-3">
@@ -52,7 +66,7 @@ export function MedleyCard({ item, n, onChange, onRemove, onSplit, onMergeNext }
 
       {open && (
         <div className="px-3 pb-5 pt-2 sm:pl-[104px]">
-          <p className="mb-3 text-xs text-muted">Pilih bagian yang dimainkan dan nada dasar tiap lagu. Di stage & PDF medley tampil satu halaman, judul tiap lagu jadi pemisah.</p>
+          <p className="mb-3 text-xs text-muted">Pilih bagian yang dimainkan dan nada dasar tiap lagu. Di &ldquo;Atur sendiri&rdquo;, menu ⋯ tiap bagian bisa memindahkannya ke lagu lain di medley. Di stage & PDF medley tampil satu halaman, judul tiap lagu jadi pemisah.</p>
           <ol className="space-y-2">
             {parts.map((p, k) => (
               <MedleyPart
@@ -63,6 +77,7 @@ export function MedleyCard({ item, n, onChange, onRemove, onSplit, onMergeNext }
                 onChange={(x) => patch(k, x)}
                 onMove={(by) => move(k, by)}
                 onRemove={() => setParts(parts.filter((_, i) => i !== k))}
+                moveTargets={parts.flatMap((o, j) => (j === k ? [] : [{ label: `lagu ${j + 1} (${o.title})`, go: (s: Section, count: number, rest: string[]) => movePart(k, j, s, count, rest) }]))}
               />
             ))}
           </ol>
@@ -79,8 +94,9 @@ export function MedleyCard({ item, n, onChange, onRemove, onSplit, onMergeNext }
 
 const keyOf = (p: SetlistItem) => (p.originalKey ? transposeKey(p.originalKey, p.transpose) : "");
 
-function MedleyPart({ part, k, last, onChange, onMove, onRemove }: {
+function MedleyPart({ part, k, last, onChange, onMove, onRemove, moveTargets }: {
   part: SetlistItem; k: number; last: boolean; onChange: (p: Partial<SetlistItem>) => void; onMove: (by: number) => void; onRemove: () => void;
+  moveTargets: Parameters<typeof FlowEditor>[0]["moveTargets"];
 }) {
   const sections = useMemo(() => parseSections(part.content), [part.content]);
   const preset = presetOf(sections, part.order);
@@ -113,7 +129,7 @@ function MedleyPart({ part, k, last, onChange, onMove, onRemove }: {
       </div>
       {custom && (
         <div className="mt-3 pl-7">
-          <FlowEditor item={part} onChange={onChange} />
+          <FlowEditor item={part} onChange={onChange} moveTargets={moveTargets} />
         </div>
       )}
     </li>
