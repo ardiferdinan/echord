@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { syllables, parseSections, serialize, transposeChord, transposeKey, importText, diatonic, lineToChordPro } from "./chordpro";
+import { syllables, parseSections, serialize, transposeChord, fromChordRow, transposeKey, importText, diatonic, lineToChordPro } from "./chordpro";
 import { suggest, guitarVoicings, DEFAULT_CONTEXT } from "./voicing";
 
 const SONG = `{start_of_verse: Verse 1}
@@ -342,4 +342,10 @@ test("import: chord lines that end in a repeat mark", async () => {
   const { importText, parseSections } = await import("./chordpro");
   const [s] = parseSections(importText("[ Intro ]\n| E  F#m  A   • | (4x)\n| A  F#m  C#m B | (2x)\n").content);
   assert.deepEqual(s.lines.map((l) => [l.chords.map((c) => c.name).join(" "), l.text, l.repeat]), [["E F#m A", "", 4], ["A F#m C#m B", "", 2]]);
+});
+
+test("slash chord with a minor-looking bass is kept and transposes", () => {
+  assert.deepEqual(fromChordRow("D/F#m", "Hearts").chords, [{ at: 0, name: "D/F#m" }]);
+  assert.equal(transposeChord("D/F#m", 2), "E/G#m");
+  assert.equal(transposeChord("D/F#", 2), "E/G#");
 });

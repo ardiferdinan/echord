@@ -29,7 +29,7 @@ FLAT.forEach((n, i) => (PC[n] = i));
 Object.assign(PC, { Cb: 11, Fb: 4, "E#": 5, "B#": 0 });
 
 export const CHORD_RE =
-  /^([A-G][#b]?)((?:maj|min|m|M|dim|aug|sus|add|°|ø|\+|-|\d|b|#|\(|\))*)(?:\/([A-G][#b]?))?$/;
+  /^([A-G][#b]?)((?:maj|min|m|M|dim|aug|sus|add|°|ø|\+|-|\d|b|#|\(|\))*)(?:\/([A-G][#b]?)(m?))?$/; // the bass may be written "F#m" (D/F#m): kept as typed
 export const isChord = (s: string) => CHORD_RE.test(s);
 
 const FLAT_KEYS = new Set(["F", "Bb", "Eb", "Ab", "Db", "Gb", "Dm", "Gm", "Cm", "Fm", "Bbm", "Ebm"]);
@@ -55,7 +55,7 @@ export function transposeChord(chord: string, semis: number, targetKey?: string)
   if (!m) return chord;
   const flats = targetKey ? FLAT_KEYS.has(targetKey) : m[1].includes("b");
   const root = shiftNote(m[1], semis, flats);
-  return root + m[2] + (m[3] ? "/" + shiftNote(m[3], semis, flats) : "");
+  return root + m[2] + (m[3] ? "/" + shiftNote(m[3], semis, flats) + m[4] : "");
 }
 
 // ---------- section labels ----------

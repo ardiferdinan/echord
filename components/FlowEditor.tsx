@@ -115,7 +115,7 @@ export function FlowEditor({ item, onChange, collapsible = true, moveTargets }: 
             const id = e.target.value;
             if (id) onChange({ order: [...item.order, collapsible && item.order.some((x) => flowId(x) === id) ? id + "*" : id] });
           }}
-          className="h-9 rounded-full bg-surface-2 px-4 text-sm font-semibold text-muted"
+          className="select-pill h-9 rounded-full bg-surface-2 pl-4 pr-10 text-sm font-semibold text-muted"
           aria-label="Tambah bagian ke alur"
         >
           <option value="">{collapsible ? "+ Ulangi bagian…" : "+ Salin bagian…"}</option>

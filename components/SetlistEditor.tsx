@@ -99,7 +99,7 @@ export function SetlistEditor({ id }: { id: string }) {
             onChange={(e) => update((s) => ({ ...s, name: e.target.value.replace(/\n/g, " ") }))}
             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
             aria-label="Nama setlist"
-            className="headline mt-2 block w-full resize-none rounded-md bg-transparent text-[clamp(36px,6vw,88px)] outline-none [field-sizing:content] hover:bg-white/5 focus:bg-white/10"
+            className="headline mt-2 block w-full resize-none rounded-md bg-transparent pb-[0.14em] text-[clamp(36px,6vw,88px)] outline-none [field-sizing:content] hover:bg-white/5 focus:bg-white/10"
           />
           <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
             <input
