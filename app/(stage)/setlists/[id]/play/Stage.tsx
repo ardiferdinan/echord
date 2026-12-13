@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fitColumns } from "@/lib/fit";
 import { detectKey, transposeKey } from "@/lib/chordpro";
-import { useLocal, useSetlists, type Setlist } from "@/lib/storage";
+import { useLocal, useSetlists, type Setlist, type SetlistItem } from "@/lib/storage";
 import { ChordSheet } from "@/components/ChordSheet";
 import { arranged } from "@/components/SetlistEditor";
 import { ChordShapes } from "@/components/ChordShapes";
@@ -33,13 +33,16 @@ export function LocalStage({ id }: { id: string }) {
   const [setlists, setSetlists] = useSetlists();
   const setlist = setlists.find((s) => s.id === id);
   // a key change on stage is saved to the setlist (the editor and the PDF follow)
-  const onTranspose = (itemId: string, t: number) =>
-    setSetlists((all) => all.map((s) => (s.id === id ? { ...s, items: s.items.map((it) => (it.id === itemId ? { ...it, transpose: t } : it)), updatedAt: Date.now() } : s)));
+  const onTranspose = (itemId: string, p: KeyPatch) =>
+    setSetlists((all) => all.map((s) => (s.id === id ? { ...s, items: s.items.map((it) => (it.id === itemId ? { ...it, ...p } : it)), updatedAt: Date.now() } : s)));
   return setlist ? <Stage setlist={setlist} backHref={`/setlists/${id}`} printHref={`/setlists/${id}/print`} editHref={(itemId) => `/setlists/${id}?edit=${itemId}`} onTranspose={onTranspose} /> : null;
 }
 
+/** A key change: a song's transpose, or a medley's songs each with their own. */
+type KeyPatch = Partial<Pick<SetlistItem, "transpose" | "parts">>;
+
 /** onTranspose: save key changes (own setlist); without it (shared link) they only last while the stage is open. */
-export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: { setlist: Setlist; backHref: string; printHref?: string; editHref?: (itemId: string) => string; onTranspose?: (itemId: string, t: number) => void }) {
+export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: { setlist: Setlist; backHref: string; printHref?: string; editHref?: (itemId: string) => string; onTranspose?: (itemId: string, p: KeyPatch) => void }) {
   const [i, setI] = useState(0);
   const [font, setFont] = useLocal("echord:stage-font", 24);
   const [numbers, setNumbers] = useLocal("echord:numbers", false); // same choice as the song page
@@ -52,13 +55,16 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
   const fitBox = useRef<HTMLDivElement>(null);
   const [fsTip, setFsTip] = useState(false); // browser without the Fullscreen API (iPhone)
   const box = useRef<HTMLDivElement>(null);
-  const [shift, setShift] = useState<Record<string, number>>({}); // key changes on a shared setlist (not saved)
-  const items = setlist.items.map((it) => (it.id in shift ? { ...it, transpose: shift[it.id] } : it));
-  const transpose = (t: number) => {
+  const [shift, setShift] = useState<Record<string, KeyPatch>>({}); // key changes on a shared setlist (not saved)
+  const items = setlist.items.map((it) => ({ ...it, ...shift[it.id] }));
+  const patchKey = (p: KeyPatch) => {
     if (!item) return;
-    if (onTranspose) onTranspose(item.id, t);
-    else setShift((m) => ({ ...m, [item.id]: t }));
+    if (onTranspose) onTranspose(item.id, p);
+    else setShift((m) => ({ ...m, [item.id]: { ...m[item.id], ...p } }));
   };
+  // a medley moves every song by the same step, each keeps its own key
+  const transpose = (t: number) =>
+    item?.parts?.length ? patchKey({ parts: item.parts.map((x) => ({ ...x, transpose: x.transpose + t - item.transpose })) }) : patchKey({ transpose: t });
   const item = items[i];
   const next = items[i + 1];
 
@@ -140,6 +146,8 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   const key = item?.originalKey ? transposeKey(item.originalKey, item.transpose) : null;
+  // with the title hidden, a medley also drops its song-title rows (MEDLEY · Song · Kunci D)
+  const sheet = item ? arranged(item).filter((x) => !(bare && x.heading)) : [];
 
   // view settings, shown inline on wide screens and in the ⋯ menu on narrow ones
   const tools = (
@@ -183,7 +191,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
         <button className="btn-icon bg-brand text-on-brand hover:brightness-110 disabled:opacity-30" disabled={i >= items.length - 1} onClick={() => go(i + 1)} aria-label="Lagu berikutnya" title="Lagu berikutnya (→)">
           <ChevronIcon dir="right" className="size-5" />
         </button>
-        {item && !item.parts?.length && (
+        {item && (
           <span className="ml-1 inline-flex h-10 items-center rounded-full bg-accent-soft font-bold text-accent" role="group" aria-label="Transpose">
             <button type="button" onClick={() => transpose(item.transpose - 1)} className="grid h-full w-9 place-items-center rounded-full hover:bg-white/10" aria-label="Turun setengah nada"><MinusIcon className="size-4" /></button>
             <button
@@ -194,7 +202,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
               title={item.transpose ? `Kembali ke kunci asli${item.originalKey ? ` (${item.originalKey})` : ""}` : "Kunci asli"}
               aria-live="polite"
             >
-              {key ?? "Nada"}
+              {item.parts?.length ? item.parts.map((x) => (x.originalKey ? transposeKey(x.originalKey, x.transpose) : "?")).join(" · ") : key ?? "Nada"}
               {item.transpose !== 0 && <span className="ml-1 text-xs opacity-80">{item.transpose > 0 ? "+" : ""}{item.transpose}</span>}
             </button>
             <button type="button" onClick={() => transpose(item.transpose + 1)} className="grid h-full w-9 place-items-center rounded-full hover:bg-white/10" aria-label="Naik setengah nada"><PlusIcon className="size-4" /></button>
@@ -272,7 +280,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
                   <h1 className="text-[clamp(22px,2.6vw,34px)] font-black leading-tight tracking-[-0.03em]">{item.title}</h1>
                   <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                     {item.parts?.length ? (
-                      <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold">Medley · {item.parts.length} lagu, kunci diatur di editor</span>
+                      <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold">Medley · {item.parts.length} lagu</span>
                     ) : key && <span className="rounded-full bg-accent-soft px-3 py-1.5 font-bold text-accent">Kunci {key}</span>}
                     {item.artist && <span className="font-semibold">{item.artist}</span>}
                     {editHref && <Link href={editHref(item.id)} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-ink hover:bg-white/20">Edit lagu ini</Link>}
@@ -284,11 +292,11 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
             {shapes && <ChordShapes sections={arranged(item)} className="mb-8 lg:hidden" />}
             {all ? (
               <div key="fit-box" ref={fitBox} className="flow min-h-0 flex-1 overflow-hidden px-2 [column-fill:auto] [column-gap:3rem] [column-rule:1px_solid_rgb(255_255_255/.1)] sm:px-4">
-                <ChordSheet key="fit" sections={arranged(item)} fontSize={font} numberKey={numbers ? key || detectKey(arranged(item)) : undefined} />
+                <ChordSheet key="fit" sections={sheet} fontSize={font} numberKey={numbers ? key || detectKey(arranged(item)) : undefined} />
               </div>
             ) : (
               <div key="scroll-box" className="px-2 sm:px-4">
-                <ChordSheet key="scroll" sections={arranged(item)} fontSize={font} numberKey={numbers ? key || detectKey(arranged(item)) : undefined} />
+                <ChordSheet key="scroll" sections={sheet} fontSize={font} numberKey={numbers ? key || detectKey(arranged(item)) : undefined} />
               </div>
             )}
             {next && !all && (
