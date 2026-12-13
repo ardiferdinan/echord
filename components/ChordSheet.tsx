@@ -25,9 +25,9 @@ function units(line: Line) {
 type ChordHandlers = { onEnter: (c: string, el: HTMLElement) => void; onLeave: () => void; onTap: (c: string, el: HTMLElement) => void };
 
 /** "2x" after a line that is played several times. */
-export const RepeatMark = ({ n }: { n?: number }) =>
+export const RepeatMark = ({ n, center }: { n?: number; center?: boolean }) =>
   n && n > 1 ? (
-    <span className="ml-[0.5em] inline-grid h-[1.3em] place-items-center self-end rounded-full bg-white/15 px-[0.45em] text-[0.7em] font-black leading-none tabular-nums" aria-label={`diulang ${n} kali`}>
+    <span className={`ml-[0.5em] inline-grid h-[1.3em] place-items-center ${center ? "self-center" : "self-end"} rounded-full bg-white/15 px-[0.45em] text-[0.7em] font-black leading-none tabular-nums`} aria-label={`diulang ${n} kali`}>
       {n}x
     </span>
   ) : null;
@@ -71,7 +71,8 @@ function SheetLine({ line, h, label }: { line: Line; h?: ChordHandlers; label: (
           {line.text && <span className="whitespace-pre">{u.text || " "}</span>}
         </span>
       ))}
-      <RepeatMark n={line.repeat} />
+      {/* chords only (E B A 2x): the badge sits in the middle of the chord row */}
+      <RepeatMark n={line.repeat} center={!line.text} />
     </div>
   );
 }
