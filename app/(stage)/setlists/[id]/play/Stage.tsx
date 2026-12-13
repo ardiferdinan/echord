@@ -192,20 +192,22 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
           <ChevronIcon dir="right" className="size-5" />
         </button>
         {item && (
-          <span className="ml-1 inline-flex h-10 items-center rounded-full bg-accent-soft font-bold text-accent" role="group" aria-label="Transpose">
-            <button type="button" onClick={() => transpose(item.transpose - 1)} className="grid h-full w-9 place-items-center rounded-full hover:bg-white/10" aria-label="Turun setengah nada"><MinusIcon className="size-4" /></button>
+          <span className="ml-1 inline-flex h-10 items-center gap-0.5 rounded-full bg-accent-soft p-1 text-accent" role="group" aria-label="Transpose">
+            <button type="button" onClick={() => transpose(item.transpose - 1)} className="grid size-8 place-items-center rounded-full transition hover:bg-accent/15 active:scale-90" aria-label="Turun setengah nada" title="Turun setengah nada"><MinusIcon className="size-4" /></button>
             <button
               type="button"
               onClick={() => transpose(0)}
               disabled={item.transpose === 0}
-              className="h-full rounded-full px-1 tabular-nums enabled:hover:bg-white/10"
-              title={item.transpose ? `Kembali ke kunci asli${item.originalKey ? ` (${item.originalKey})` : ""}` : "Kunci asli"}
+              className="flex h-8 min-w-14 items-baseline justify-center gap-1.5 rounded-full px-2 tabular-nums transition enabled:hover:bg-accent/15"
+              title={item.transpose ? `Kembali ke kunci asli${item.originalKey ? ` (${item.originalKey})` : ""}` : "Kunci"}
               aria-live="polite"
             >
-              {item.parts?.length ? item.parts.map((x) => (x.originalKey ? transposeKey(x.originalKey, x.transpose) : "?")).join(" · ") : key ?? "Nada"}
-              {item.transpose !== 0 && <span className="ml-1 text-xs opacity-80">{item.transpose > 0 ? "+" : ""}{item.transpose}</span>}
+              <span className="text-[11px] font-semibold opacity-70">Kunci</span>
+              {/* a medley: its songs' keys, once each (D → Eb), not D · D */}
+              <span className="text-base font-black">{(item.parts?.length ? [...new Set(item.parts.map((x) => (x.originalKey ? transposeKey(x.originalKey, x.transpose) : "?")))].join(" → ") : key) ?? "–"}</span>
+              {item.transpose !== 0 && <span className="text-[11px] font-bold opacity-70">{item.transpose > 0 ? "+" : ""}{item.transpose}</span>}
             </button>
-            <button type="button" onClick={() => transpose(item.transpose + 1)} className="grid h-full w-9 place-items-center rounded-full hover:bg-white/10" aria-label="Naik setengah nada"><PlusIcon className="size-4" /></button>
+            <button type="button" onClick={() => transpose(item.transpose + 1)} className="grid size-8 place-items-center rounded-full transition hover:bg-accent/15 active:scale-90" aria-label="Naik setengah nada" title="Naik setengah nada"><PlusIcon className="size-4" /></button>
           </span>
         )}
         <span className="!shrink min-w-2 flex-1" />
