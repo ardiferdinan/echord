@@ -47,6 +47,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
   const [scrolling, setScrolling] = useState(false);
   const [shapes, setShapes] = useLocal("echord:stage-shapes", false); // chord shapes panel
   const [all, setAll] = useLocal("echord:stage-all", false);
+  const [bare, setBare] = useLocal("echord:stage-bare", false); // no title header: more room for the sheet
   const [light, setLight] = useLocal("echord:stage-light", false); // white page instead of black (bright rooms, daylight) // "show all": the whole song fitted on screen, no scrolling
   const fitBox = useRef<HTMLDivElement>(null);
   const [fsTip, setFsTip] = useState(false); // browser without the Fullscreen API (iPhone)
@@ -133,7 +134,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
       el.style.columnCount = el.style.overflowX = "";
       (el.firstElementChild as HTMLElement | null)?.style.removeProperty("font-size");
     };
-  }, [all, i, font, numbers, shapes, item?.id, item?.transpose, item?.content]);
+  }, [all, bare, i, font, numbers, shapes, item?.id, item?.transpose, item?.content]);
 
   // swipe left/right
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -151,6 +152,9 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
       <button className="grid h-11 shrink-0 place-items-center rounded-full px-3 font-bold transition hover:bg-white/10 aria-pressed:bg-ink aria-pressed:text-app sm:h-10" onClick={() => setNumbers(!numbers)} aria-pressed={numbers} title="Nama chord / chord angka">
         {numbers ? "123" : "Abc"}
       </button>
+      <button className="grid h-11 shrink-0 place-items-center rounded-full px-3 font-bold transition hover:bg-white/10 aria-pressed:bg-ink aria-pressed:text-app sm:h-10" onClick={() => setBare(!bare)} aria-pressed={!bare} title={bare ? "Tampilkan judul lagu" : "Sembunyikan judul lagu"}>
+        Judul
+      </button>
       <SheetColorButton light={light} />
       <button className="grid h-11 shrink-0 place-items-center rounded-full px-3 transition hover:bg-white/10 aria-pressed:bg-ink aria-pressed:text-app sm:h-10" onClick={() => setShapes(!shapes)} aria-pressed={shapes} aria-label="Bentuk chord" title="Bentuk chord">
         <ChordIcon className="size-5" />
@@ -164,7 +168,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
       {/* floating top pill */}
       <div className="mx-3 mt-3 flex items-center gap-1 overflow-x-auto rounded-full bg-card p-1.5 pr-2 text-sm [scrollbar-width:none] max-sm:[&_.btn-icon]:size-10 sm:mx-6 sm:gap-1.5 [&>*]:shrink-0">
         <Link href={backHref} className="grid size-10 place-items-center rounded-full bg-black/40 text-muted hover:text-ink sm:size-10" aria-label="Keluar stage mode"><CloseIcon className="size-5" /></Link>
-        <span className="px-1 text-base font-bold tabular-nums sm:px-2 sm:text-lg">
+        <span className="px-1 text-base font-bold tabular-nums max-sm:hidden sm:px-2 sm:text-lg">
           {String(i + 1).padStart(2, "0")}
           <span className="text-muted">/{String(items.length).padStart(2, "0")}</span>
         </span>
@@ -173,12 +177,29 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
             <button key={it.id} onClick={() => go(k)} tabIndex={-1} title={it.title} className={`h-2 rounded-full transition-all ${k === i ? "w-8 bg-brand" : k < i ? "w-2 bg-muted" : "w-2 bg-white/20"}`} />
           ))}
         </div>
-        <button className="btn-icon disabled:opacity-30" disabled={i === 0} onClick={() => go(i - 1)} aria-label="Lagu sebelumnya" title="Lagu sebelumnya (←)">
+        <button className="btn-icon disabled:opacity-30 max-sm:!hidden" disabled={i === 0} onClick={() => go(i - 1)} aria-label="Lagu sebelumnya" title="Lagu sebelumnya (←)">
           <ChevronIcon className="size-5" />
         </button>
         <button className="btn-icon bg-brand text-on-brand hover:brightness-110 disabled:opacity-30" disabled={i >= items.length - 1} onClick={() => go(i + 1)} aria-label="Lagu berikutnya" title="Lagu berikutnya (→)">
           <ChevronIcon dir="right" className="size-5" />
         </button>
+        {item && !item.parts?.length && (
+          <span className="ml-1 inline-flex h-10 items-center rounded-full bg-accent-soft font-bold text-accent" role="group" aria-label="Transpose">
+            <button type="button" onClick={() => transpose(item.transpose - 1)} className="grid h-full w-9 place-items-center rounded-full hover:bg-white/10" aria-label="Turun setengah nada"><MinusIcon className="size-4" /></button>
+            <button
+              type="button"
+              onClick={() => transpose(0)}
+              disabled={item.transpose === 0}
+              className="h-full rounded-full px-1 tabular-nums enabled:hover:bg-white/10"
+              title={item.transpose ? `Kembali ke kunci asli${item.originalKey ? ` (${item.originalKey})` : ""}` : "Kunci asli"}
+              aria-live="polite"
+            >
+              {key ?? "Nada"}
+              {item.transpose !== 0 && <span className="ml-1 text-xs opacity-80">{item.transpose > 0 ? "+" : ""}{item.transpose}</span>}
+            </button>
+            <button type="button" onClick={() => transpose(item.transpose + 1)} className="grid h-full w-9 place-items-center rounded-full hover:bg-white/10" aria-label="Naik setengah nada"><PlusIcon className="size-4" /></button>
+          </span>
+        )}
         <span className="!shrink min-w-2 flex-1" />
         {!all && (
           <>
@@ -242,35 +263,23 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
         {item ? (
           <div className={`mx-auto ${all ? "h-full max-w-none" : shapes ? "max-w-6xl" : "max-w-4xl"} ${shapes ? "lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-8" : ""}`}>
           <div className={`min-w-0 ${all ? "flex h-full flex-col" : ""}`}>
-            <header className={`flex items-end gap-4 sm:gap-5 ${all ? "mb-4" : "mb-8"}`}>
-              <span className="relative grid size-20 shrink-0 place-items-center overflow-clip rounded-md bg-gradient-to-br from-[#2f2f2f] to-[#1a1a1a] text-muted shadow-xl shadow-black/50 sm:size-24">
-                {item.artwork ? <Image src={item.artwork} alt="" fill sizes="96px" className="object-cover" /> : <NoteIcon className="size-8" />}
-              </span>
-              <div className="min-w-0">
-                <h1 className="text-[clamp(22px,2.6vw,34px)] font-black leading-tight tracking-[-0.03em]">{item.title}</h1>
-                <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
-                  {item.parts?.length ? (
-                    <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold">Medley · {item.parts.length} lagu, kunci diatur di editor</span>
-                  ) : (
-                  <span className="inline-flex h-9 items-center rounded-full bg-accent-soft font-bold text-accent" role="group" aria-label="Transpose">
-                    <button type="button" onClick={() => transpose(item.transpose - 1)} className="grid h-full w-9 place-items-center rounded-full hover:bg-white/10" aria-label="Turun setengah nada"><MinusIcon className="size-4" /></button>
-                    <span className="px-1 tabular-nums" aria-live="polite">
-                      {key ? `Kunci ${key}` : "Nada"}
-                      {!key && item.transpose !== 0 && ` ${item.transpose > 0 ? "+" : ""}${item.transpose}`}
-                    </span>
-                    <button type="button" onClick={() => transpose(item.transpose + 1)} className="grid h-full w-9 place-items-center rounded-full hover:bg-white/10" aria-label="Naik setengah nada"><PlusIcon className="size-4" /></button>
-                  </span>
-                  )}
-                  {item.transpose !== 0 && !item.parts?.length && (
-                    <button type="button" onClick={() => transpose(0)} className="rounded-full px-2 py-1 text-xs font-semibold hover:bg-white/10 hover:text-ink" title="Kembali ke kunci asli">
-                      {item.originalKey ? `asli ${item.originalKey}` : "asli"} · reset
-                    </button>
-                  )}
-                  {item.artist && <span className="font-semibold">{item.artist}</span>}
-                  {editHref && <Link href={editHref(item.id)} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-ink hover:bg-white/20">Edit lagu ini</Link>}
-                </p>
-              </div>
-            </header>
+            {!bare && (
+              <header className={`flex items-end gap-4 sm:gap-5 ${all ? "mb-4" : "mb-8"}`}>
+                <span className="relative grid size-20 shrink-0 place-items-center overflow-clip rounded-md bg-gradient-to-br from-[#2f2f2f] to-[#1a1a1a] text-muted shadow-xl shadow-black/50 sm:size-24">
+                  {item.artwork ? <Image src={item.artwork} alt="" fill sizes="96px" className="object-cover" /> : <NoteIcon className="size-8" />}
+                </span>
+                <div className="min-w-0">
+                  <h1 className="text-[clamp(22px,2.6vw,34px)] font-black leading-tight tracking-[-0.03em]">{item.title}</h1>
+                  <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+                    {item.parts?.length ? (
+                      <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold">Medley · {item.parts.length} lagu, kunci diatur di editor</span>
+                    ) : key && <span className="rounded-full bg-accent-soft px-3 py-1.5 font-bold text-accent">Kunci {key}</span>}
+                    {item.artist && <span className="font-semibold">{item.artist}</span>}
+                    {editHref && <Link href={editHref(item.id)} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-ink hover:bg-white/20">Edit lagu ini</Link>}
+                  </p>
+                </div>
+              </header>
+            )}
             {item.notes && <p className="mb-6 rounded-md bg-card px-4 py-3 text-base">{item.notes}</p>}
             {shapes && <ChordShapes sections={arranged(item)} className="mb-8 lg:hidden" />}
             {all ? (
