@@ -66,7 +66,7 @@ export function TrackList({ songs, start = 0, showArtist = true }: { songs: Song
   return (
     <QueueScope tracks={songs.filter((s) => s.has_preview).map(track)}>
     <div role="table" aria-label="Daftar lagu">
-      <div role="row" className="sticky top-16 z-10 mb-2 hidden grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 border-b border-line bg-panel px-4 py-2 text-sm text-muted md:grid md:grid-cols-[2.5rem_minmax(0,4fr)_minmax(0,3fr)_8.5rem]">
+      <div role="row" className="sticky top-16 z-20 mb-2 hidden grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 border-b border-line bg-panel px-4 py-2 text-sm text-muted md:grid md:grid-cols-[2.5rem_minmax(0,4fr)_minmax(0,3fr)_8.5rem]">
         <span role="columnheader" className="text-right">#</span>
         <span role="columnheader">Judul</span>
         <span role="columnheader" className="hidden md:block">Album</span>
