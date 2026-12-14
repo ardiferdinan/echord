@@ -23,22 +23,27 @@ export function SharedSetlist({ setlist, shareId }: { setlist: Setlist; shareId:
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end gap-5 pt-6">
-        <Mosaic covers={setlist.items.map((i) => i.artwork)} className="size-36 shadow-2xl shadow-black/60 sm:size-48" rounded="rounded-md" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">Setlist dibagikan</p>
-          <h1 className="headline mt-2 text-[clamp(36px,6vw,80px)]">{setlist.name}</h1>
-          <p className="mt-1 text-sm text-muted">
-            {setlist.date ? new Date(setlist.date).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }) + " · " : ""}
-            {setlist.items.length} lagu · diperbarui {new Date(setlist.updatedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
-          </p>
+      {/* phones: cover, then title, then actions, each full width; wider: cover beside the title */}
+      <div className="mb-6 pt-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
+          <Mosaic covers={setlist.items.map((i) => i.artwork)} className="size-40 shadow-2xl shadow-black/60 sm:size-48" rounded="rounded-md" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Setlist dibagikan</p>
+            <h1 className="headline mt-2 pb-[0.1em] text-[clamp(36px,6vw,80px)]">{setlist.name}</h1>
+            <p className="mt-2 text-sm text-muted">
+              {setlist.date ? new Date(setlist.date).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }) + " · " : ""}
+              {setlist.items.length} lagu · diperbarui {new Date(setlist.updatedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+            </p>
+          </div>
         </div>
-        {own ? (
-          <Link href={`/setlists/${own.id}`} className="btn">Edit setlist kamu</Link>
-        ) : (
-          <button className="btn" onClick={saveCopy}>Simpan salinan</button>
-        )}
-        <Link href={`/s/${shareId}/play`} className="btn btn-primary h-12 px-6 text-base sm:h-12">Mulai stage</Link>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link href={`/s/${shareId}/play`} className="btn btn-primary h-12 px-6 text-base sm:h-12">Mulai stage</Link>
+          {own ? (
+            <Link href={`/setlists/${own.id}`} className="btn">Edit setlist kamu</Link>
+          ) : (
+            <button className="btn" onClick={saveCopy}>Simpan salinan</button>
+          )}
+        </div>
       </div>
 
       <ol className="space-y-1">
