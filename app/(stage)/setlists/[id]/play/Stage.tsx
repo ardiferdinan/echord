@@ -51,6 +51,8 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
   const [shapes, setShapes] = useLocal("echord:stage-shapes", false); // chord shapes panel
   const [all, setAll] = useLocal("echord:stage-all", false);
   const [bare, setBare] = useLocal("echord:stage-bare", false);
+  const [fab, setFab] = useState(true); // phones: the floating button steps aside while reading down the sheet
+  const lastTop = useRef(0);
   const [bar, setBar] = useState(false); // phones: the control bar stays hidden behind a floating button // no title header: more room for the sheet
   const [light, setLight] = useLocal("echord:stage-light", false); // white page instead of black (bright rooms, daylight) // "show all": the whole song fitted on screen, no scrolling
   const fitBox = useRef<HTMLDivElement>(null);
@@ -180,9 +182,9 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
         onClick={() => setBar(!bar)}
         aria-expanded={bar}
         aria-label={bar ? "Tutup kontrol" : "Buka kontrol"}
-        className={`fixed bottom-5 right-4 z-[60] grid size-14 place-items-center rounded-full shadow-xl shadow-black/40 transition active:scale-90 sm:hidden ${bar ? "bg-ink text-app" : "bg-brand text-on-brand"}`}
+        className={`fixed bottom-4 right-4 z-[60] grid size-12 place-items-center rounded-full shadow-lg shadow-black/40 transition duration-300 active:scale-90 sm:hidden ${bar ? "bg-ink text-app" : "bg-brand/90 text-on-brand backdrop-blur"} ${fab || bar ? "" : "pointer-events-none translate-y-20 opacity-0"}`}
       >
-        {bar ? <CloseIcon className="size-6" /> : <SlidersIcon className="size-6" />}
+        {bar ? <CloseIcon className="size-5" /> : <SlidersIcon className="size-5" />}
       </button>
       {/* floating top pill (phones: only while opened, over the sheet) */}
       <div className="max-sm:fixed max-sm:inset-x-0 max-sm:top-0 max-sm:z-[55] max-sm:shadow-2xl max-sm:shadow-black/50 max-sm:[&:not([data-open])]:hidden" data-open={bar || undefined}>
@@ -274,7 +276,16 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
       )}
       <div
         ref={box}
-        className={`flex-1 px-3 pt-5 sm:px-6 ${all ? "overflow-hidden pb-4" : "overflow-y-auto pb-16"}`}
+        className={`flex-1 px-3 pt-5 sm:px-6 ${all ? "overflow-hidden pb-4" : "overflow-y-auto pb-28 sm:pb-16"}`}
+        // reading down (by hand or auto-scroll) hides the floating button, a little back up shows it again
+        onScroll={(e) => {
+          const top = e.currentTarget.scrollTop, d = top - lastTop.current;
+          if (Math.abs(d) < 6) return;
+          lastTop.current = top;
+          setFab(d < 0 || top < 40);
+        }}
+        // a tap on an empty spot of the sheet (not a chord or a link) brings it back, or puts it away
+        onClick={(e) => !(e.target as HTMLElement).closest("button, a, input, label") && setFab(!fab)}
         onTouchStart={(e) => (touch.current = fitBox.current?.contains(e.target as Node) && fitBox.current.scrollWidth > fitBox.current.clientWidth ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY })}
         onTouchEnd={(e) => {
           const t = touch.current;
