@@ -10,7 +10,7 @@ import { arranged } from "@/components/SetlistEditor";
 import { ChordShapes } from "@/components/ChordShapes";
 import { SheetColorButton } from "@/components/SheetColors";
 import { Popover } from "@/components/Popover";
-import { ArrowRightIcon, ChevronIcon, ChordIcon, CloseIcon, ColumnsIcon, DotsIcon, MoonIcon, SunIcon, ExpandIcon, MinusIcon, NoteIcon, PauseIcon, PlayIcon, PlusIcon } from "@/components/icons";
+import { ArrowRightIcon, ChevronIcon, SlidersIcon, ChordIcon, CloseIcon, ColumnsIcon, DotsIcon, MoonIcon, SunIcon, ExpandIcon, MinusIcon, NoteIcon, PauseIcon, PlayIcon, PlusIcon } from "@/components/icons";
 
 type WebkitDoc = Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
 type WebkitEl = HTMLElement & { webkitRequestFullscreen?: () => void };
@@ -50,7 +50,8 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
   const [scrolling, setScrolling] = useState(false);
   const [shapes, setShapes] = useLocal("echord:stage-shapes", false); // chord shapes panel
   const [all, setAll] = useLocal("echord:stage-all", false);
-  const [bare, setBare] = useLocal("echord:stage-bare", false); // no title header: more room for the sheet
+  const [bare, setBare] = useLocal("echord:stage-bare", false);
+  const [bar, setBar] = useState(false); // phones: the control bar stays hidden behind a floating button // no title header: more room for the sheet
   const [light, setLight] = useLocal("echord:stage-light", false); // white page instead of black (bright rooms, daylight) // "show all": the whole song fitted on screen, no scrolling
   const fitBox = useRef<HTMLDivElement>(null);
   const [fsTip, setFsTip] = useState(false); // browser without the Fullscreen API (iPhone)
@@ -173,7 +174,18 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
 
   return (
     <div className={`fixed inset-0 z-50 flex flex-col bg-panel text-ink ${light ? "stage-light" : ""}`}>
-      {/* floating top pill */}
+      {/* phones: one floating button opens the controls over the sheet, so the chords get the whole screen */}
+      <button
+        type="button"
+        onClick={() => setBar(!bar)}
+        aria-expanded={bar}
+        aria-label={bar ? "Tutup kontrol" : "Buka kontrol"}
+        className={`fixed bottom-5 right-4 z-[60] grid size-14 place-items-center rounded-full shadow-xl shadow-black/40 transition active:scale-90 sm:hidden ${bar ? "bg-ink text-app" : "bg-brand text-on-brand"}`}
+      >
+        {bar ? <CloseIcon className="size-6" /> : <SlidersIcon className="size-6" />}
+      </button>
+      {/* floating top pill (phones: only while opened, over the sheet) */}
+      <div className="max-sm:fixed max-sm:inset-x-0 max-sm:top-0 max-sm:z-[55] max-sm:shadow-2xl max-sm:shadow-black/50 max-sm:[&:not([data-open])]:hidden" data-open={bar || undefined}>
       <div className="mx-3 mt-3 flex items-center gap-1 overflow-x-auto rounded-full bg-card p-1.5 pr-2 text-sm [scrollbar-width:none] max-sm:[&_.btn-icon]:size-10 sm:mx-6 sm:gap-1.5 [&>*]:shrink-0">
         <Link href={backHref} className="grid size-10 place-items-center rounded-full bg-black/40 text-muted hover:text-ink sm:size-10" aria-label="Keluar stage mode"><CloseIcon className="size-5" /></Link>
         <span className="px-1 text-base font-bold tabular-nums max-sm:hidden sm:px-2 sm:text-lg">
@@ -198,11 +210,11 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
               type="button"
               onClick={() => transpose(0)}
               disabled={item.transpose === 0}
-              className="flex h-8 min-w-14 items-baseline justify-center gap-1.5 rounded-full px-2 tabular-nums transition enabled:hover:bg-accent/15"
+              className="flex h-8 min-w-10 items-baseline justify-center gap-1.5 rounded-full px-2 tabular-nums transition enabled:hover:bg-accent/15"
               title={item.transpose ? `Kembali ke kunci asli${item.originalKey ? ` (${item.originalKey})` : ""}` : "Kunci"}
               aria-live="polite"
             >
-              <span className="text-[11px] font-semibold opacity-70">Kunci</span>
+              <span className="text-[11px] font-semibold opacity-70 max-sm:hidden">Kunci</span>
               {/* a medley: its songs' keys, once each (D → Eb), not D · D */}
               <span className="text-base font-black">{(item.parts?.length ? [...new Set(item.parts.map((x) => (x.originalKey ? transposeKey(x.originalKey, x.transpose) : "?")))].join(" → ") : key) ?? "–"}</span>
               {item.transpose !== 0 && <span className="text-[11px] font-bold opacity-70">{item.transpose > 0 ? "+" : ""}{item.transpose}</span>}
@@ -253,6 +265,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
         <button className="btn-icon hidden sm:grid" onClick={() => toggleFullscreen() || setFsTip(true)} aria-label="Layar penuh" title="Layar penuh"><ExpandIcon className="size-5" /></button>
       </div>
 
+      </div>
       {fsTip && (
         <div role="status" className="mx-3 mt-2 flex items-start gap-3 rounded-lg bg-card p-3 text-sm sm:mx-6">
           <p className="flex-1">Browser ini tidak mendukung layar penuh. Cara lain: buka menu <b>Bagikan</b> → <b>Tambah ke Layar Utama</b>, lalu buka Echord dari ikon itu. Tampilannya tanpa bar browser.</p>
