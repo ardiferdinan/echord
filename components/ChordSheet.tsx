@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { toNumber, type Line, type Section, type SectionType } from "@/lib/chordpro";
 import { suggest, type BandContext } from "@/lib/voicing";
 import { useBandContext, useLocal } from "@/lib/storage";
@@ -31,6 +31,33 @@ export const RepeatMark = ({ n, center }: { n?: number; center?: boolean }) =>
       {n}x
     </span>
   ) : null;
+
+/** A line as bars: | G | D | Bm | (one chord per bar; lines without chords are left out). */
+function ChordBars({ line, h, label }: { line: Line; h?: ChordHandlers; label: (c: string) => string }) {
+  if (line.melody || !line.chords.length) return null;
+  const bar = <span aria-hidden className="font-normal opacity-35">|</span>;
+  return (
+    <div className="flex flex-wrap items-center gap-x-[0.4em] gap-y-1 py-[0.15em] font-bold text-[var(--sheet-chord)]">
+      {bar}
+      {line.chords.map((c, k) => (
+        <Fragment key={k}>
+          <button
+            type="button"
+            className="-mx-1 min-w-[2em] cursor-pointer rounded px-1 text-left transition hover:bg-accent-soft"
+            onMouseEnter={(e) => h?.onEnter(c.name, e.currentTarget)}
+            onMouseLeave={() => h?.onLeave()}
+            onClick={(e) => h?.onTap(c.name, e.currentTarget)}
+            title={label(c.name) !== c.name ? c.name : undefined}
+          >
+            {label(c.name)}
+          </button>
+          {bar}
+        </Fragment>
+      ))}
+      <RepeatMark n={line.repeat} center />
+    </div>
+  );
+}
 
 function SheetLine({ line, h, label }: { line: Line; h?: ChordHandlers; label: (c: string) => string }) {
   // number notation for a melody (key-relative, so it never transposes)
@@ -121,7 +148,8 @@ export function SectionLabel({ s }: { s: Pick<Section, "label" | "type"> }) {
 
 
 /** numberKey: show chords as numbers of that key (C -> 1, Em -> 3m); hover still shows the real chord. */
-export function ChordSheet({ sections, fontSize = 17, interactive = true, numberKey }: { sections: Section[]; fontSize?: number; interactive?: boolean; numberKey?: string }) {
+/** chordsOnly: no lyrics, each line's chords as bars (| G | D | Bm |), so a whole song fits a phone screen. */
+export function ChordSheet({ sections, fontSize = 17, interactive = true, numberKey, chordsOnly = false }: { sections: Section[]; fontSize?: number; interactive?: boolean; numberKey?: string; chordsOnly?: boolean }) {
   const pop = useChordPopover();
   const label = (c: string) => (numberKey ? toNumber(c, numberKey) : c);
   const [colors] = useSheetColors();
@@ -135,15 +163,18 @@ export function ChordSheet({ sections, fontSize = 17, interactive = true, number
             {s.heading}
           </h3>
         ) : (
-        <section key={i} className={`break-inside-avoid ${s.collapsed ? "mb-5" : "mb-8"}`}>
-          <div className="mb-3 flex items-center gap-[0.6em]">
+        <section key={i} className={`break-inside-avoid ${s.collapsed || chordsOnly ? "mb-5" : "mb-8"}`}>
+          <div className={`${chordsOnly ? "mb-2" : "mb-3"} flex items-center gap-[0.6em]`}>
             <SectionLabel s={s} />
             {(s.repeat ?? 1) > 1 && (
               <span className="section-badge grid h-[1.6em] min-w-[1.6em] place-items-center rounded-full bg-[#2b3a8c] px-[0.4em] text-[13px] font-black leading-none text-white" aria-label={`diulang ${s.repeat} kali`}>{s.repeat}X</span>
             )}
             {s.collapsed && <span className="font-mono font-bold opacity-70" title="Sama seperti sebelumnya">[...]</span>}
           </div>
-          {!s.collapsed && s.lines.map((l, k) => (
+          {!s.collapsed && chordsOnly && s.lines.map((l, k) => (
+            <ChordBars key={k} line={l} h={interactive ? pop.handlers : undefined} label={numberKey && s.key ? (c) => toNumber(c, s.key!) : label} />
+          ))}
+          {!s.collapsed && !chordsOnly && s.lines.map((l, k) => (
             <SheetLine key={k} line={l} h={interactive ? pop.handlers : undefined} label={numberKey && s.key ? (c) => toNumber(c, s.key!) : label} />
           ))}
         </section>

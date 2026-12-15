@@ -51,6 +51,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
   const [shapes, setShapes] = useLocal("echord:stage-shapes", false); // chord shapes panel
   const [all, setAll] = useLocal("echord:stage-all", false);
   const [bare, setBare] = useLocal("echord:stage-bare", false);
+  const [bars, setBars] = useLocal("echord:stage-bars", false); // chords only, as bars (| G | D |), no lyrics
   const [fab, setFab] = useState(true); // phones: the floating button steps aside while reading down the sheet
   const lastTop = useRef(0);
   const [bar, setBar] = useState(false); // phones: the control bar stays hidden behind a floating button // no title header: more room for the sheet
@@ -143,7 +144,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
       el.style.columnCount = el.style.overflowX = "";
       (el.firstElementChild as HTMLElement | null)?.style.removeProperty("font-size");
     };
-  }, [all, bare, i, font, numbers, shapes, item?.id, item?.transpose, item?.content]);
+  }, [all, bare, bars, i, font, numbers, shapes, item?.id, item?.transpose, item?.content]);
 
   // swipe left/right
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -162,6 +163,9 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
       <button className="btn-icon" onClick={() => setFont(Math.min(48, font + 2))} aria-label="A+ perbesar teks">A+</button>
       <button className="grid h-11 shrink-0 place-items-center rounded-full px-3 font-bold transition hover:bg-white/10 aria-pressed:bg-ink aria-pressed:text-app sm:h-10" onClick={() => setNumbers(!numbers)} aria-pressed={numbers} title="Nama chord / chord angka">
         {numbers ? "123" : "Abc"}
+      </button>
+      <button className="grid h-11 shrink-0 place-items-center whitespace-nowrap rounded-full px-3 font-bold transition hover:bg-white/10 aria-pressed:bg-ink aria-pressed:text-app sm:h-10" onClick={() => setBars(!bars)} aria-pressed={bars} title={bars ? "Tampilkan lirik" : "Chord saja, per bar tanpa lirik"}>
+        Chord saja
       </button>
       <button className="grid h-11 shrink-0 place-items-center rounded-full px-3 font-bold transition hover:bg-white/10 aria-pressed:bg-ink aria-pressed:text-app sm:h-10" onClick={() => setBare(!bare)} aria-pressed={!bare} title={bare ? "Tampilkan judul lagu" : "Sembunyikan judul lagu"}>
         Judul
@@ -318,11 +322,11 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
             {shapes && <ChordShapes sections={arranged(item)} className="mb-8 lg:hidden" />}
             {all ? (
               <div key="fit-box" ref={fitBox} className="flow min-h-0 flex-1 overflow-hidden px-2 [column-fill:auto] [column-gap:3rem] [column-rule:1px_solid_rgb(255_255_255/.1)] sm:px-4">
-                <ChordSheet key="fit" sections={sheet} fontSize={font} numberKey={numbers ? key || detectKey(arranged(item)) : undefined} />
+                <ChordSheet key="fit" sections={sheet} fontSize={font} chordsOnly={bars} numberKey={numbers ? key || detectKey(arranged(item)) : undefined} />
               </div>
             ) : (
               <div key="scroll-box" className="px-2 sm:px-4">
-                <ChordSheet key="scroll" sections={sheet} fontSize={font} numberKey={numbers ? key || detectKey(arranged(item)) : undefined} />
+                <ChordSheet key="scroll" sections={sheet} fontSize={font} chordsOnly={bars} numberKey={numbers ? key || detectKey(arranged(item)) : undefined} />
               </div>
             )}
             {next && !all && (
