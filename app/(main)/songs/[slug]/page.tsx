@@ -1,3 +1,4 @@
+import { SongSkeleton } from "@/components/Skeletons";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<"/songs/[slug]">) {
 
 export default function SongPage({ params }: PageProps<"/songs/[slug]">) {
   return (
-    <Suspense fallback={<div aria-hidden className="-mx-4 -mt-16 h-[520px] bg-gradient-to-b from-[#2a2a2a] to-panel sm:-mx-6 sm:h-[440px]" />}>
+    <Suspense fallback={<SongSkeleton />}>
       <Song params={params} />
     </Suspense>
   );

@@ -6,6 +6,7 @@ import { genreStats, listSongs, searchArtists, type ArtistCard as Artist, type S
 import { GENRES } from "@/lib/genres";
 import { ArtistCard, Cover, Shelf, TrackList, artistHref } from "@/components/library";
 import { PlayButton } from "@/components/player/PlayButton";
+import { BrowseSkeleton, ResultsSkeleton } from "@/components/Skeletons";
 import { AddToSetlist } from "@/components/AddToSetlist";
 
 export const metadata = { title: "Cari" };
@@ -15,7 +16,7 @@ const KINDS = [["", "Semua"], ["lagu", "Lagu"], ["artis", "Artis"]] as const;
 
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
-    <Suspense fallback={<div className="mt-6 h-96 animate-pulse rounded-lg bg-white/5" />}>
+    <Suspense fallback={<BrowseSkeleton />}>
       <Search searchParams={searchParams} />
     </Suspense>
   );
@@ -28,6 +29,15 @@ async function Search({ searchParams }: Pick<PageProps<"/search">, "searchParams
   if (!q) return <Browse />;
   const kind = String(p.jenis ?? "");
   const page = Math.max(1, parseInt(String(p.hal ?? "1"), 10) || 1);
+  // reading the query is instant; the results get their own placeholder, shaped like them
+  return (
+    <Suspense key={`${q}|${kind}|${page}`} fallback={<ResultsSkeleton />}>
+      <Results q={q} kind={kind} page={page} />
+    </Suspense>
+  );
+}
+
+async function Results({ q, kind, page }: { q: string; kind: string; page: number }) {
   const href = (o: { jenis?: string; hal?: number }) => {
     const s = new URLSearchParams({ q });
     if (o.jenis) s.set("jenis", o.jenis);

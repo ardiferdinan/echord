@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { uid, useHydrated, useSetlists } from "@/lib/storage";
+import { SetlistCardsSkeleton } from "@/components/Skeletons";
 import { Mosaic } from "@/components/shell/Mosaic";
 import { PlayIcon, PlusIcon } from "@/components/icons";
 
@@ -33,6 +34,7 @@ export default function SetlistsPage() {
         </div>
       )}
 
+      {!mounted && <SetlistCardsSkeleton />}
       <ul className="-mx-3 mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
         {sorted.map((s) => (
           <li key={s.id} className="play-host group relative rounded-lg p-3 transition hover:bg-card-hover focus-within:bg-card-hover">

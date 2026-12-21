@@ -1,3 +1,4 @@
+import { GenreSkeleton } from "@/components/Skeletons";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/genre/[slug]">) {
 
 export default function GenrePage(props: PageProps<"/genre/[slug]">) {
   return (
-    <Suspense fallback={<div aria-hidden className="-mx-4 -mt-16 h-[300px] bg-gradient-to-b from-[#3a3a3a] to-panel sm:-mx-6" />}>
+    <Suspense fallback={<GenreSkeleton />}>
       <Genre {...props} />
     </Suspense>
   );

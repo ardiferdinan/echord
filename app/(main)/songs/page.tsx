@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { listSongs } from "@/lib/db";
 import { TrackList } from "@/components/library";
+import { SongsSkeleton } from "@/components/Skeletons";
 
 export const metadata = { title: "Semua lagu" };
 
@@ -12,7 +13,7 @@ const PER = 50;
 
 export default function SongsPage({ searchParams }: PageProps<"/songs">) {
   return (
-    <Suspense fallback={<div className="mt-6 h-96 animate-pulse rounded-lg bg-white/5" />}>
+    <Suspense fallback={<SongsSkeleton />}>
       <Songs searchParams={searchParams} />
     </Suspense>
   );

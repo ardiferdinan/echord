@@ -1,3 +1,4 @@
+import { ArtistSkeleton } from "@/components/Skeletons";
 import Image from "next/image";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -12,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/artists/[name]">)
 
 export default function ArtistPage({ params }: PageProps<"/artists/[name]">) {
   return (
-    <Suspense fallback={<div aria-hidden className="-mx-4 -mt-16 h-[470px] bg-gradient-to-b from-[#3a3a3a] to-panel sm:-mx-6 sm:h-[400px]" />}>
+    <Suspense fallback={<ArtistSkeleton />}>
       <Artist params={params} />
     </Suspense>
   );

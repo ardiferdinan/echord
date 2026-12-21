@@ -1,3 +1,4 @@
+import { FormSkeleton } from "@/components/Skeletons";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { currentUser } from "@/lib/session";
@@ -9,7 +10,7 @@ export default function Page() {
   return (
     <div className="pt-4">
       <h1 className="text-3xl font-black tracking-[-0.03em] sm:text-4xl">Akun saya</h1>
-      <Suspense fallback={<div className="mt-6 h-64 max-w-xl animate-pulse rounded-lg bg-white/5" />}>
+      <Suspense fallback={<div className="mt-6"><FormSkeleton /></div>}>
         <Account />
       </Suspense>
     </div>

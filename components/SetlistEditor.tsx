@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -19,6 +19,7 @@ import type { Version } from "@/lib/db";
 type Full = Omit<Song, "versions"> & { versions?: Version[] };
 import { TransposeControl } from "./Controls";
 import { Mosaic } from "./shell/Mosaic";
+import { SetlistSkeleton } from "./Skeletons";
 import { CheckCircleIcon, CloseIcon, PlayIcon, PlusIcon, SearchIcon, TrashIcon } from "./icons";
 
 /** The sections to play, in order; a medley is its songs one after another, each under a title row. */
@@ -55,7 +56,7 @@ export function SetlistEditor({ id }: { id: string }) {
   const sensors = useDnd();
   const router = useRouter();
   const setlist = setlists.find((s) => s.id === id);
-  if (!mounted) return null;
+  if (!mounted) return <SetlistSkeleton />;
   if (!setlist)
     return (
       <p className="text-muted">
@@ -411,13 +412,27 @@ function ShareButton({ setlist, onShared }: { setlist: Setlist; onShared: (share
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const swipe = useRef<number | null>(null);
+  // close on Esc or a tap outside (the share button itself toggles it)
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const down = (e: PointerEvent) => !box.current?.parentElement?.contains(e.target as Node) && setOpen(false);
+    addEventListener("keydown", key);
+    addEventListener("pointerdown", down);
+    return () => {
+      removeEventListener("keydown", key);
+      removeEventListener("pointerdown", down);
+    };
+  }, [open]);
   const url = setlist.share ? `${location.origin}/s/${setlist.share.id}` : "";
   const dirty = !!setlist.share && setlist.sharedAt !== setlist.updatedAt;
 
   const share = async () => {
     setBusy(true);
     setError("");
-    const r = await shareSetlist(setlist, setlist.share);
+    const r = await shareSetlist(setlist, setlist.share).catch((): { id?: string; token?: string; error?: string } => ({ error: "Gagal terhubung ke server. Muat ulang halaman lalu coba lagi." }));
     setBusy(false);
     if (r.error || !r.id || !r.token) return setError(r.error ?? "Gagal membagikan");
     onShared({ id: r.id, token: r.token });
@@ -435,8 +450,24 @@ function ShareButton({ setlist, onShared }: { setlist: Setlist; onShared: (share
       </button>
       {error && <p className="absolute right-0 mt-1 w-60 text-right text-xs text-hot">{error}</p>}
       {open && url && (
-        <div className="absolute left-0 z-30 mt-2 w-80 rounded-md bg-[#282828] p-3 shadow-2xl shadow-black/60">
-          <p className="mb-2 text-sm font-medium">Link untuk anggota band</p>
+        <div
+          ref={box}
+          // phones: swipe down (or sideways) to dismiss
+          onTouchStart={(e) => (swipe.current = e.touches[0].clientY)}
+          onTouchEnd={(e) => {
+            const t = e.changedTouches[0];
+            if (swipe.current !== null && t.clientY - swipe.current > 50) setOpen(false);
+            swipe.current = null;
+          }}
+          className="absolute left-0 z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-md bg-[#282828] p-3 shadow-2xl shadow-black/60"
+        >
+          <span aria-hidden className="mx-auto -mt-1 mb-2 block h-1 w-9 rounded-full bg-white/20 sm:hidden" />
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-sm font-medium">Link untuk anggota band</p>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Tutup" className="-mr-1 grid size-8 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-ink">
+              <CloseIcon className="size-4" />
+            </button>
+          </div>
           <div className="flex gap-1.5">
             <input readOnly value={url} onFocus={(e) => e.target.select()} className="input font-mono text-xs" aria-label="Link setlist" />
             <button
