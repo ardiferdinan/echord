@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useHydrated, useSetlists } from "@/lib/storage";
-import { ChordIcon, NoteIcon } from "./icons";
+import { LearnIcon, NoteIcon } from "./icons";
 import { Mosaic } from "./shell/Mosaic";
 
 function greeting(h: number) {
@@ -27,9 +27,9 @@ export function HomeTop() {
           <span className="grid h-full aspect-square place-items-center bg-gradient-to-br from-[#4b2dbe] to-[#8c78e0]"><NoteIcon className="size-6" /></span>
           <span className="truncate text-sm sm:text-base">Semua lagu</span>
         </Link>
-        <Link href="/chords" className={tile}>
-          <span className="grid h-full aspect-square place-items-center bg-gradient-to-br from-[#1ed760] to-[#0e6b30] text-black"><ChordIcon className="size-6" /></span>
-          <span className="truncate text-sm sm:text-base">Kamus chord</span>
+        <Link href="/learn" className={tile}>
+          <span className="grid h-full aspect-square place-items-center bg-gradient-to-br from-[#7c4dbd] to-[#1d3b4f]"><LearnIcon className="size-6" /></span>
+          <span className="truncate text-sm sm:text-base">Echord Learn</span>
         </Link>
         {recent.map((s) => (
           <Link key={s.id} href={`/setlists/${s.id}`} className={tile}>

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { CHORD_ROOTS, COMMON_SUFFIXES, DB_SUFFIXES, chordName, dbGuitar, isSlashSuffix, pianoInversions, suggest, type GuitarVoicing } from "@/lib/voicing";
@@ -28,7 +29,7 @@ export function ChordLibrary() {
   const chord = chordName(root, suffix);
 
   // keep the URL shareable without re-rendering the route
-  const sync = (i: Instrument, c: string) => history.replaceState(null, "", `/chords?i=${i}&c=${encodeURIComponent(c)}`);
+  const sync = (i: Instrument, c: string) => history.replaceState(null, "", `/learn/chords?i=${i}&c=${encodeURIComponent(c)}`);
   const pick = (next: Partial<{ root: string; suffix: string }>) => {
     const n = { root, suffix, ...next };
     setChord(n);
@@ -51,8 +52,8 @@ export function ChordLibrary() {
           <span className={chord.length > 4 ? "text-3xl sm:text-4xl" : chord.length > 2 ? "text-4xl sm:text-5xl" : "text-6xl sm:text-7xl"}>{chord}</span>
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-semibold">Kamus chord</p>
-          <h1 className="headline mt-2 text-[clamp(36px,6vw,88px)]">Kamus chord {instrument === "guitar" ? "gitar" : "piano"}</h1>
+          <p className="text-sm font-semibold"><Link href="/learn" className="hover:underline">Echord Learn</Link> · {instrument === "guitar" ? "Gitar" : "Piano"}</p>
+          <h1 className="headline mt-2 text-[clamp(36px,6vw,88px)]">Chord Library</h1>
           <div className="mt-5 inline-flex h-10 rounded-full bg-black/30 p-1 text-sm font-bold">
             {(["guitar", "piano"] as const).map((i) => (
               <button

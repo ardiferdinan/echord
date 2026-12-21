@@ -81,6 +81,10 @@ export type Setlist = {
 const NO_SETLISTS: Setlist[] = [];
 export const useSetlists = () => useLocal<Setlist[]>("echord:setlists", NO_SETLISTS);
 export const useBandContext = () => useLocal<BandContext>("echord:band", DEFAULT_CONTEXT);
+/** Echord Learn: finished lessons ("unit/lesson"), the last one opened, best quiz scores. */
+export type LearnProgress = { done: string[]; last?: string; best?: Record<string, number> };
+const NO_PROGRESS: LearnProgress = { done: [] };
+export const useLearnProgress = () => useLocal<LearnProgress>("echord:learn", NO_PROGRESS);
 
 export const uid = () => crypto.randomUUID().slice(0, 8);
 

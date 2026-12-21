@@ -64,6 +64,7 @@ export const UserIcon = (p: P) => <svg {...line(p)}><circle cx="12" cy="8" r="4"
 export const LinkIcon = (p: P) => <svg {...line(p)}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>;
 export const CloseIcon = (p: P) => <svg {...line(p)} strokeWidth={2.2}><path d="M6 6l12 12M18 6 6 18" /></svg>;
 export const ExpandIcon = (p: P) => <svg {...line(p)}><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>;
+export const LearnIcon = (p: P) => <svg {...line(p)}><path d="M2 9.5 12 5l10 4.5-10 4.5L2 9.5Z" /><path d="M6 11.3V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.7M22 9.5V15" /></svg>;
 export const ArrowRightIcon = (p: P) => <svg {...line(p)} strokeWidth={2.4}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 export const MinusIcon = (p: P) => <svg {...line(p)} strokeWidth={2.4}><path d="M5 12h14" /></svg>;
 export const CopyIcon = (p: P) => <svg {...line(p)}><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>;

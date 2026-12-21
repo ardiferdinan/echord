@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { uid, useHydrated, useSetlists } from "@/lib/storage";
 import { ActiveLink } from "../NavLink";
 import { useMe } from "@/lib/me";
-import { ChordIcon, HomeIcon, LibraryIcon, Mark, PlusIcon, SearchIcon } from "../icons";
+import { HomeIcon, LearnIcon, LibraryIcon, Mark, PlusIcon, SearchIcon } from "../icons";
 import { Mosaic } from "./Mosaic";
 
 const nav = (on: boolean) => `flex h-10 items-center gap-4 rounded-md px-3 font-bold transition ${on ? "text-ink" : "text-muted hover:text-ink"}`;
@@ -45,11 +45,11 @@ export function Sidebar() {
         </div>
         <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
           <li>
-            <ActiveLink href="/chords" className={item}>
+            <ActiveLink href="/learn" className={item}>
               {() => (
                 <>
-                  <span className="grid size-12 shrink-0 place-items-center rounded bg-gradient-to-br from-[#1ed760] to-[#0e6b30] text-black"><ChordIcon className="size-6" /></span>
-                  <span className="min-w-0"><span className="block truncate font-semibold">Kamus chord</span><span className="block truncate text-sm text-muted">Gitar dan piano</span></span>
+                  <span className="grid size-12 shrink-0 place-items-center rounded bg-gradient-to-br from-[#7c4dbd] to-[#1d3b4f]"><LearnIcon className="size-6" /></span>
+                  <span className="min-w-0"><span className="block truncate font-semibold">Echord Learn</span><span className="block truncate text-sm text-muted">Teori musik &amp; Chord Library</span></span>
                 </>
               )}
             </ActiveLink>

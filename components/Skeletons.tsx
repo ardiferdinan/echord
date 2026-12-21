@@ -261,3 +261,15 @@ export function FormSkeleton({ cards = 2, wide = false }: { cards?: number; wide
     </Wrap>
   );
 }
+
+/** Lesson: progress bar, unit tile + title, step text, widget card. */
+export function LessonSkeleton() {
+  return (
+    <Wrap>
+      <div className="flex items-center gap-3"><Bone className="size-10 shrink-0 rounded-full" /><Bone className="h-1.5 flex-1 rounded-full" /></div>
+      <div className="mt-6 flex items-center gap-4"><Bone className="size-16 shrink-0 rounded-lg sm:size-20" /><div className="grid flex-1 gap-2"><Bone className="h-3.5 w-24" /><Bone className="h-6 w-56 max-w-full" /></div></div>
+      <div className="mt-8 grid gap-3"><Bone className="h-3.5 w-28" /><Bone className="h-9 w-72 max-w-full" /><Bone className="h-4 w-full max-w-2xl" /><Bone className="h-4 w-4/5 max-w-xl" /></div>
+      <Bone className="mt-6 h-64 rounded-xl" />
+    </Wrap>
+  );
+}

@@ -236,3 +236,8 @@ body {
 
 /* stage pill floating over a white sheet (phones): a soft shadow and a hairline edge, not a dark band */
 .stage-light .stage-pill { box-shadow: 0 6px 20px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.06); }
+
+/* Echord Learn */
+@keyframes rise { from { opacity: 0; translate: 0 12px; } }
+@keyframes pop { from { opacity: 0; scale: 0.3; } 70% { scale: 1.08; } }
+@keyframes shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }

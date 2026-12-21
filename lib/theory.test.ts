@@ -1,0 +1,76 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { accidentals, capoKey, capoOptions, choice, diatonic, invertInterval, intervalBySemis, progression, up, chordDegrees, chordNotes, relativeMinor, rising, scaleNotes, semis, stepPattern } from "./theory";
+
+test("major and minor scales follow their step patterns", () => {
+  assert.deepEqual(scaleNotes("D"), ["D", "E", "F#", "G", "A", "B", "C#"]);
+  assert.equal(stepPattern(scaleNotes("Eb")).join(""), "WWHWWWH");
+  assert.equal(stepPattern(scaleNotes("A", "minor")).join(""), "WHWWHWW");
+});
+
+test("keys: accidentals and relative minors", () => {
+  assert.equal(accidentals("G"), 1);
+  assert.equal(accidentals("Bb"), -2);
+  assert.equal(relativeMinor("C"), "A");
+  assert.equal(relativeMinor("D"), "B");
+});
+
+test("half steps wrap round the octave", () => {
+  assert.equal(semis("E", "F"), 1);
+  assert.equal(semis("B", "C"), 1);
+  assert.equal(semis("A", "C"), 3);
+});
+
+test("chords: tones and degree labels", () => {
+  assert.deepEqual(chordNotes("Cm"), ["C", "Eb", "G"]);
+  assert.deepEqual(chordDegrees("Cm"), ["1", "♭3", "5"]);
+  assert.deepEqual(chordDegrees("C7"), ["1", "3", "5", "♭7"]);
+  assert.deepEqual(chordDegrees("Cadd9"), ["1", "3", "5", "9"]);
+  assert.deepEqual(chordDegrees("Bdim"), ["1", "♭3", "♭5"]);
+});
+
+test("rising notes climb past the octave", () => {
+  assert.deepEqual(rising(["A", "C", "E"]), [69, 72, 76]);
+  assert.deepEqual(rising(["C", "E", "G", "D"]), [60, 64, 67, 74]);
+});
+
+test("a choice holds the answer once among unique options", () => {
+  for (let i = 0; i < 20; i++) {
+    const q = choice("?", "C", ["D", "D", "E", "C", "F", "G"]);
+    assert.equal(q.options.length, 4);
+    assert.equal(new Set(q.options).size, 4);
+    assert.equal(q.options.filter((o) => o === "C").length, 1);
+  }
+});
+
+test("every lesson quiz asks answerable questions", async () => {
+  const { allLessons } = await import("./learn");
+  for (const { id, lesson } of allLessons)
+    for (let run = 0; run < 40; run++)
+      for (const q of lesson.quiz()) {
+        assert.ok(q.options.includes(q.answer), `${id}: "${q.prompt}" lacks its answer`);
+        assert.equal(new Set(q.options).size, q.options.length, `${id}: "${q.prompt}" repeats an option`);
+        assert.ok(q.options.length >= 3, `${id}: "${q.prompt}" has only ${q.options.length} options`);
+        assert.ok(q.answer && !q.answer.includes("undefined"), `${id}: "${q.prompt}" has a broken answer`);
+      }
+});
+
+test("intervals invert to 12 half steps", () => {
+  assert.equal(invertInterval(intervalBySemis(4)).short, "m6");
+  assert.equal(invertInterval(intervalBySemis(7)).short, "P4");
+  assert.equal(up("A", 3), "C");
+  assert.equal(up("E", -1), "Eb");
+});
+
+test("chords in a key", () => {
+  assert.deepEqual(diatonic("D"), ["D", "Em", "F#m", "G", "A", "Bm", "C#dim"]);
+  assert.deepEqual(diatonic("A", true), ["Am", "Bdim", "C", "Dm", "Em", "F", "G"]);
+  assert.deepEqual(diatonic("F"), ["F", "Gm", "Am", "Bb", "C", "Dm", "Edim"]);
+  assert.deepEqual(progression("G", [1, 5, 6, 4]), ["G", "D", "Em", "C"]);
+});
+
+test("capo maths", () => {
+  assert.equal(capoKey("G", 2), "A");
+  assert.equal(capoKey("C", 5), "F");
+  assert.deepEqual(capoOptions("Bb").map((o) => `${o.shape}${o.capo}`), ["A1", "G3", "E6"]);
+});
