@@ -90,7 +90,7 @@ export function SetlistEditor({ id }: { id: string }) {
   return (
     <div>
       <header className="-mx-4 -mt-16 flex flex-col gap-5 bg-gradient-to-b from-[#2a4d3a] to-panel px-4 pb-6 pt-24 sm:-mx-6 sm:flex-row sm:items-end sm:gap-6 sm:px-6">
-        <Mosaic covers={setlist.items.map((i) => i.artwork)} className="size-44 shadow-2xl shadow-black/60 sm:size-[232px]" rounded="rounded-md" />
+        <Mosaic covers={setlist.items.map((i) => i.artwork)} className="size-48 shadow-2xl shadow-black/60 max-sm:self-center sm:size-[232px]" rounded="rounded-md" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">Setlist</p>
           <textarea
@@ -114,12 +114,13 @@ export function SetlistEditor({ id }: { id: string }) {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-4 py-6">
+      {/* phones: one row, tools on the left and play on the right (thumb side) */}
+      <div className="flex items-center gap-2 py-4 sm:flex-wrap sm:gap-4 sm:py-6">
         <Link
           href={`/setlists/${id}/play`}
           aria-disabled={!setlist.items.length}
           aria-label="Mulai stage mode"
-          className={`grid size-14 place-items-center rounded-full bg-brand text-on-brand shadow-lg shadow-black/40 transition ${setlist.items.length ? "hover:scale-[1.06]" : "pointer-events-none opacity-40"}`}
+          className={`grid size-14 shrink-0 place-items-center rounded-full bg-brand max-sm:order-last max-sm:ml-auto text-on-brand shadow-lg shadow-black/40 transition ${setlist.items.length ? "hover:scale-[1.06]" : "pointer-events-none opacity-40"}`}
         >
           <PlayIcon className="size-6" />
         </Link>
@@ -127,8 +128,8 @@ export function SetlistEditor({ id }: { id: string }) {
           setlist={setlist}
           onShared={(share) => setSetlists((all) => all.map((s) => (s.id === id ? { ...s, share, sharedAt: s.updatedAt } : s)))}
         />
-        <Link href={`/setlists/${id}/print`} target="_blank" className="btn" aria-disabled={!setlist.items.length} title="Satu lagu per lembar A4">
-          Cetak PDF
+        <Link href={`/setlists/${id}/print`} target="_blank" className="btn shrink-0 max-sm:px-4" aria-disabled={!setlist.items.length} title="Cetak, satu lagu per lembar A4">
+          <span className="sm:hidden">PDF</span><span className="max-sm:hidden">Cetak PDF</span>
         </Link>
         <ConfirmButton
           className="btn-icon"
@@ -223,10 +224,12 @@ function SongCard({ item, n, onChange, onRemove, onMergeNext }: { item: SetlistI
         <button className="min-w-0 flex-1 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
           <span className="block truncate font-semibold">{item.title}</span>
           <span className="block truncate text-xs text-muted">
+            {item.originalKey && <b className="font-semibold text-ink sm:hidden">{transposeKey(item.originalKey, item.transpose)} · </b>}
             {item.order.map((e) => byId.get(flowId(e))?.label).filter(Boolean).join(" → ") || "Belum ada section"}
           </span>
         </button>
-        <TransposeControl value={item.transpose} onChange={(t) => onChange({ transpose: t })} originalKey={item.originalKey} />
+        {/* phones: the key sits under the title and its control inside the opened card, so the title keeps its room */}
+        <span className="max-sm:hidden"><TransposeControl value={item.transpose} onChange={(t) => onChange({ transpose: t })} originalKey={item.originalKey} /></span>
         <ConfirmButton className="btn-icon text-muted hover:text-hot" armedClassName="!w-auto !px-3 bg-hot/20 !text-hot text-xs font-bold" label={`Hapus ${item.title} dari setlist`} confirmLabel="Hapus?" onConfirm={onRemove}>
           <TrashIcon className="size-5" />
         </ConfirmButton>
@@ -235,6 +238,10 @@ function SongCard({ item, n, onChange, onRemove, onMergeNext }: { item: SetlistI
 
       {open && (
         <div className="px-3 pb-5 pt-2 sm:pl-[104px]">
+          <div className="mb-3 flex items-center gap-3 sm:hidden">
+            <span className="text-sm font-semibold">Kunci</span>
+            <TransposeControl value={item.transpose} onChange={(t) => onChange({ transpose: t })} originalKey={item.originalKey} />
+          </div>
           <p className="mb-2 text-xs text-muted">Klik suku kata untuk menaruh chord · ✎ edit lirik · ↑ ↓ atau geser penanda untuk memindah bagian · ⧉ duplikat · ⋯ opsi lain.</p>
           {sources.length > 1 && (
             <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Sumber chord">
@@ -420,11 +427,11 @@ function ShareButton({ setlist, onShared }: { setlist: Setlist; onShared: (share
   return (
     <div className="relative text-ink">
       <button
-        className={`btn ${dirty ? "border-brand text-accent" : ""}`}
+        className={`btn whitespace-nowrap max-sm:px-4 ${dirty ? "border-brand text-accent" : ""}`}
         disabled={busy || !setlist.items.length}
         onClick={() => (setlist.share && !dirty ? setOpen(!open) : share())}
       >
-        {busy ? "…" : dirty ? "Update link band" : "Bagikan"}
+        {busy ? "…" : dirty ? <>Update link<span className="max-sm:hidden"> band</span></> : "Bagikan"}
       </button>
       {error && <p className="absolute right-0 mt-1 w-60 text-right text-xs text-hot">{error}</p>}
       {open && url && (
