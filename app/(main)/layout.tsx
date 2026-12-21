@@ -24,7 +24,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
             <div className="px-4 pb-12 sm:px-6">{children}</div>
           </ViewTransition>
         </main>
-        <div className="bg-black px-2 pt-1 lg:col-span-2 lg:p-0">
+        <div className="shell-bottom bg-black px-2 pt-1 lg:col-span-2 lg:p-0">
           <PlayerBar />
           <TabBar />
         </div>

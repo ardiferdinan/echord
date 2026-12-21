@@ -155,6 +155,12 @@ body {
 ::view-transition-old(.page) { animation: page-out 0.15s ease-in both; }
 @keyframes page-in { from { opacity: 0; translate: 0 8px; } }
 @keyframes page-out { to { opacity: 0; } }
+/* the page's snapshot is the whole content, taller than its scroll area: the bars get their own layers so
+   they stay on top of it (and don't fade) while pages change */
+.shell-top { view-transition-name: shell-top; }
+.shell-bottom { view-transition-name: shell-bottom; }
+::view-transition-old(shell-top), ::view-transition-old(shell-bottom) { animation: none; display: none; }
+::view-transition-new(shell-top), ::view-transition-new(shell-bottom) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
