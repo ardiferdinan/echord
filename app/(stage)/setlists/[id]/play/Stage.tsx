@@ -191,9 +191,9 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
         {bar ? <CloseIcon className="size-5" /> : <SlidersIcon className="size-5" />}
       </button>
       {/* floating top pill (phones: only while opened, over the sheet) */}
-      <div className="max-sm:fixed max-sm:inset-x-0 max-sm:top-0 max-sm:z-[55] max-sm:shadow-2xl max-sm:shadow-black/50 max-sm:[&:not([data-open])]:hidden" data-open={bar || undefined}>
-      <div className="mx-3 mt-3 flex items-center gap-1 overflow-x-auto rounded-full bg-card p-1.5 pr-2 text-sm [scrollbar-width:none] max-sm:[&_.btn-icon]:size-10 sm:mx-6 sm:gap-1.5 [&>*]:shrink-0">
-        <Link href={backHref} className="grid size-10 place-items-center rounded-full bg-black/40 text-muted hover:text-ink sm:size-10" aria-label="Keluar stage mode"><CloseIcon className="size-5" /></Link>
+      <div className="max-sm:fixed max-sm:inset-x-0 max-sm:top-0 max-sm:z-[55] max-sm:[&:not([data-open])]:hidden" data-open={bar || undefined}>
+      <div className="stage-pill mx-3 mt-3 flex items-center gap-1 overflow-x-auto rounded-full bg-card p-1.5 max-sm:shadow-[0_10px_30px_rgb(0_0_0/0.55)] pr-2 text-sm [scrollbar-width:none] max-sm:[&_.btn-icon]:size-10 sm:mx-6 sm:gap-1.5 [&>*]:shrink-0">
+        <Link href={backHref} className="grid size-10 place-items-center rounded-full bg-black/40 text-muted hover:text-ink sm:size-10 [.stage-light_&]:bg-black/[0.07]" aria-label="Keluar stage mode"><CloseIcon className="size-5" /></Link>
         <span className="px-1 text-base font-bold tabular-nums max-sm:hidden sm:px-2 sm:text-lg">
           {String(i + 1).padStart(2, "0")}
           <span className="text-muted">/{String(items.length).padStart(2, "0")}</span>
