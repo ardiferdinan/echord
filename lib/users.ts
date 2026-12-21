@@ -57,6 +57,16 @@ export const checkPassword = (pw: string) => {
   if (pw.length > 200) throw new Error("Password terlalu panjang.");
 };
 
+/** A free username from an email's name part: budi.s@gmail.com → budi.s, then budi.s2, budi.s3… */
+export async function usernameFor(email: string) {
+  let base = email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 28);
+  if (base.length < 3) base = `user${base}`;
+  const taken = new Set(((await db()`select username from users where username like ${base + "%"}`) as { username: string }[]).map((r) => r.username));
+  let name = base;
+  for (let n = 2; taken.has(name); n++) name = `${base}${n}`;
+  return name;
+}
+
 export async function createUser(u: { username: string; email: string | null; password: string; role: Role }) {
   const username = u.username.trim().toLowerCase();
   if (!USERNAME.test(username)) throw new Error("Username 3–32 karakter: huruf kecil, angka, titik, minus atau garis bawah.");

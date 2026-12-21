@@ -10,8 +10,8 @@ export default function Page() {
   return (
     <div className="pt-4">
       <h1 className="text-3xl font-black tracking-[-0.03em] sm:text-4xl">Kelola akun</h1>
-      <p className="mb-6 mt-2 text-muted">Hanya super admin yang bisa membuat akun. Tiap akun punya setlist sendiri.</p>
-      <Suspense fallback={<div className="h-64 max-w-3xl animate-pulse rounded-lg bg-white/5" />}>
+      <p className="mb-8 mt-2 text-muted">Hanya super admin yang bisa membuat akun. Tiap akun masuk dengan email dan punya setlist sendiri.</p>
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-white/5" />}>
         <Users />
       </Suspense>
     </div>

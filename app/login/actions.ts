@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION, SESSION_DAYS, sessionToken } from "@/lib/auth";
-import { createUser, ensureTables, findLogin, userCount, verifyPassword } from "@/lib/users";
+import { createUser, ensureTables, usernameFor, findLogin, userCount, verifyPassword } from "@/lib/users";
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -23,7 +23,7 @@ export async function login(prev: string | null, form: FormData): Promise<string
 async function signIn(form: FormData): Promise<string | { next: string }> {
   const id = String(form.get("login") ?? "").trim();
   const password = String(form.get("password") ?? "");
-  if (!id || !password) return "Isi username/email dan password.";
+  if (!id || !password) return "Isi email dan password.";
   // creating the tables is only needed once; if it fails but they exist, the queries below still work
   await ensureTables().catch((e) => console.error("ensureTables", e));
 
@@ -34,7 +34,7 @@ async function signIn(form: FormData): Promise<string | { next: string }> {
     if (!pw) return "ADMIN_PASSWORD belum di-set di server.";
     if (!same(password, pw)) return "Belum ada akun. Masuk pertama kali memakai ADMIN_PASSWORD untuk membuat akun super admin.";
     const email = id.includes("@") ? id.toLowerCase() : null;
-    const username = (email ? email.split("@")[0] : id).toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 32) || "admin";
+    const username = email ? await usernameFor(email) : id.toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 32) || "admin";
     try {
       userId = await createUser({ username, email, password, role: "superadmin" });
     } catch (e) {
@@ -42,7 +42,7 @@ async function signIn(form: FormData): Promise<string | { next: string }> {
     }
   } else {
     const u = await findLogin(id);
-    if (!u || !(await verifyPassword(password, u.password_hash))) return "Username/email atau password salah.";
+    if (!u || !(await verifyPassword(password, u.password_hash))) return "Email atau password salah.";
     userId = u.id;
   }
 

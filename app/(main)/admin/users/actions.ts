@@ -1,17 +1,19 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/session";
-import { cleanEmail, createUser, deleteUser, setPassword } from "@/lib/users";
+import { cleanEmail, createUser, deleteUser, setPassword, usernameFor } from "@/lib/users";
 
 type Result = { ok?: string; error?: string } | null;
 
 export async function addUser(_: Result, form: FormData): Promise<Result> {
   try {
     await requireAdmin();
-    const username = String(form.get("username") ?? "");
-    await createUser({ username, email: cleanEmail(String(form.get("email") ?? "")), password: String(form.get("password") ?? ""), role: "member" });
+    // accounts are made from an email; the username is derived from it (login takes either)
+    const email = cleanEmail(String(form.get("email") ?? ""));
+    if (!email) return { error: "Email wajib diisi." };
+    await createUser({ username: await usernameFor(email), email, password: String(form.get("password") ?? ""), role: "member" });
     revalidatePath("/admin/users");
-    return { ok: `Akun ${username.trim().toLowerCase()} dibuat.` };
+    return { ok: `Akun ${email} dibuat.` };
   } catch (e) {
     return { error: (e as Error).message };
   }
