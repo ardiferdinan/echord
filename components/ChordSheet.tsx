@@ -85,7 +85,7 @@ function SheetLine({ line, h, label, underMelody }: { line: Line; h?: ChordHandl
         {underMelody && <span aria-hidden className="invisible mr-[0.4em]">♪</span>}
         {cs.map((c, k) => (
           <Fragment key={k}>
-            {" ".repeat(k === 0 ? c.at : Math.max(1, c.at - cs[k - 1].at - label(cs[k - 1].name).length))}
+            {" ".repeat(k === 0 ? c.at : Math.max(underMelody ? 0 : 1, c.at - cs[k - 1].at - label(cs[k - 1].name).length))}
             <button
               type="button"
               className="cursor-pointer rounded underline-offset-4 transition hover:bg-accent-soft hover:underline"
