@@ -59,7 +59,7 @@ function ChordBars({ line, h, label }: { line: Line; h?: ChordHandlers; label: (
   );
 }
 
-function SheetLine({ line, h, label }: { line: Line; h?: ChordHandlers; label: (c: string) => string }) {
+function SheetLine({ line, h, label, underMelody }: { line: Line; h?: ChordHandlers; label: (c: string) => string; underMelody?: boolean }) {
   // number notation for a melody (key-relative, so it never transposes)
   if (line.melody)
     return (
@@ -76,6 +76,32 @@ function SheetLine({ line, h, label }: { line: Line; h?: ChordHandlers; label: (
         <RepeatMark n={line.repeat} />
       </div>
     );
+  // chords only (| G  Bm  C  Am  D |): keep the gaps as written; under a number line, in the same
+  // monospace and indent, so each chord sits under its beat
+  if (!line.text.trim()) {
+    const cs = line.chords;
+    return (
+      <div className={`min-h-[1.35em] whitespace-pre-wrap font-bold text-[var(--sheet-chord)] ${underMelody ? "font-mono text-[0.92em] tracking-wide" : ""}`}>
+        {underMelody && <span aria-hidden className="invisible mr-[0.4em]">♪</span>}
+        {cs.map((c, k) => (
+          <Fragment key={k}>
+            {" ".repeat(k === 0 ? c.at : Math.max(1, c.at - cs[k - 1].at - label(cs[k - 1].name).length))}
+            <button
+              type="button"
+              className="cursor-pointer rounded underline-offset-4 transition hover:bg-accent-soft hover:underline"
+              onMouseEnter={(e) => h?.onEnter(c.name, e.currentTarget)}
+              onMouseLeave={() => h?.onLeave()}
+              onClick={(e) => h?.onTap(c.name, e.currentTarget)}
+              title={label(c.name) !== c.name ? c.name : undefined}
+            >
+              {label(c.name)}
+            </button>
+          </Fragment>
+        ))}
+        <RepeatMark n={line.repeat} center />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-end">
       {units(line).map((u, i) => (
@@ -175,7 +201,7 @@ export function ChordSheet({ sections, fontSize = 17, interactive = true, number
             <ChordBars key={k} line={l} h={interactive ? pop.handlers : undefined} label={numberKey && s.key ? (c) => toNumber(c, s.key!) : label} />
           ))}
           {!s.collapsed && !chordsOnly && s.lines.map((l, k) => (
-            <SheetLine key={k} line={l} h={interactive ? pop.handlers : undefined} label={numberKey && s.key ? (c) => toNumber(c, s.key!) : label} />
+            <SheetLine key={k} line={l} underMelody={s.lines[k - 1]?.melody} h={interactive ? pop.handlers : undefined} label={numberKey && s.key ? (c) => toNumber(c, s.key!) : label} />
           ))}
         </section>
         ),
