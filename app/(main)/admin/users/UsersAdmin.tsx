@@ -6,14 +6,25 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { addUser, removeUser, resetPassword } from "./actions";
 
 export function UsersAdmin({ users, meId }: { users: User[]; meId: number }) {
-  const [r, action, pending] = useActionState(addUser, null);
+  // a failed request (offline, or a tab left open across a deploy) must still say something, and an error
+  // keeps what was typed (React clears the form after every action)
+  const [r, action, pending] = useActionState(async (prev: Parameters<typeof addUser>[0], f: FormData) => {
+    const v = { username: String(f.get("username") ?? ""), email: String(f.get("email") ?? "") };
+    try {
+      const res = await addUser(prev, f);
+      return res?.error ? { ...res, v } : res;
+    } catch {
+      return { error: "Gagal terhubung ke server. Muat ulang halaman lalu coba lagi.", v };
+    }
+  }, null);
+  const v = r && "v" in r ? r.v : undefined;
   const router = useRouter();
   return (
     <div className="grid max-w-3xl gap-8">
       <form action={action} className="grid gap-3 rounded-lg bg-card p-5 sm:grid-cols-2">
         <h2 className="text-lg font-bold sm:col-span-2">Buat akun baru</h2>
-        <input name="username" required placeholder="username (huruf kecil, angka, . _ -)" autoCapitalize="none" spellCheck={false} className="input" aria-label="Username" />
-        <input name="email" type="email" placeholder="email (opsional)" className="input" aria-label="Email" />
+        <input name="username" defaultValue={v?.username} onChange={(e) => (e.target.value = e.target.value.toLowerCase())} required placeholder="username (huruf kecil, angka, . _ -)" autoCapitalize="none" spellCheck={false} className="input" aria-label="Username" />
+        <input name="email" type="email" defaultValue={v?.email} placeholder="email (opsional)" className="input" aria-label="Email" />
         <input name="password" type="text" required minLength={8} placeholder="password awal (min. 8 karakter)" autoComplete="off" className="input sm:col-span-2" aria-label="Password awal" />
         {r?.error && <p className="text-sm text-hot sm:col-span-2" role="alert">{r.error}</p>}
         {r?.ok && <p className="text-sm text-accent sm:col-span-2" role="status">{r.ok} Berikan username & password ini ke pemiliknya; password bisa diganti di Akun saya.</p>}
