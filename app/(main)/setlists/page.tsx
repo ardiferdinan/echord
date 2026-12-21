@@ -21,7 +21,7 @@ export default function SetlistsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-[-0.03em] sm:text-4xl">Setlist</h1>
-          <p className="mt-1 text-sm text-muted">Tersimpan di browser ini. Bagikan link supaya band bisa membukanya.</p>
+          <p className="mt-1 text-sm text-muted">Tersimpan di akunmu. Bagikan link supaya band bisa membukanya.</p>
         </div>
         <button onClick={create} className="btn btn-dark"><PlusIcon className="size-4" /> Setlist baru</button>
       </div>

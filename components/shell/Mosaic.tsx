@@ -12,7 +12,7 @@ export function Mosaic({ covers, className = "size-12", rounded = "rounded" }: {
     );
   if (c.length < 4)
     return (
-      <span className={`relative shrink-0 overflow-clip ${rounded} ${className}`}>
+      <span className={`relative block shrink-0 overflow-clip ${rounded} ${className}`}>
         <Image src={c[0]} alt="" fill sizes="240px" className="object-cover" />
       </span>
     );
