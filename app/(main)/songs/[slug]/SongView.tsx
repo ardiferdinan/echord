@@ -16,7 +16,8 @@ import { AddToSetlist } from "@/components/AddToSetlist";
 import { ChordShapes } from "@/components/ChordShapes";
 import { SheetColorButton } from "@/components/SheetColors";
 import { usePlayer } from "@/components/player/PlayerProvider";
-import { NoteIcon } from "@/components/icons";
+import { NoteIcon, SlidersIcon } from "@/components/icons";
+import { Popover } from "@/components/Popover";
 import { artistHref } from "@/components/library";
 
 export function SongView({ song: base, versions = [] }: { song: Song; versions?: Version[] }) {
@@ -61,6 +62,19 @@ export function SongView({ song: base, versions = [] }: { song: Song; versions?:
   }, [song.id, playable]);
   const meta = [song.album, song.release_year, target && `Kunci ${target}`, song.bpm && `${song.bpm} BPM`].filter(Boolean);
 
+  const view = (
+    <>
+      <NumbersControl value={numbers} onChange={setNumbers} />
+      <FontControl value={font} onChange={setFont} />
+      <SheetColorButton className="bg-surface-2" />
+      {song.apple_url && (
+        <a href={song.apple_url} target="_blank" rel="noopener noreferrer" className="ml-auto shrink-0 text-sm font-bold text-muted hover:text-ink hover:underline">
+          Apple Music ↗
+        </a>
+      )}
+    </>
+  );
+
   return (
     <article>
       {/* header: the cover, blurred, is the backdrop */}
@@ -96,20 +110,25 @@ export function SongView({ song: base, versions = [] }: { song: Song; versions?:
         </div>
       </header>
 
-      {/* actions: one row that scrolls sideways on phones */}
-      <div className="sticky top-16 z-20 -mx-4 flex items-center gap-3 overflow-x-auto bg-panel/95 px-4 py-4 backdrop-blur-md sm:-mx-6 sm:gap-4 sm:px-6">
+      {/* actions. Phones: play, add and key in one row; the view settings sit behind one button */}
+      <div className="sticky top-16 z-20 -mx-4 flex items-center gap-2 bg-panel/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:gap-4 sm:overflow-x-auto sm:px-6 sm:py-4">
         {playable && <PlayButton track={song} size="lg" />}
         <AddToSetlist song={song} transpose={transpose} size="lg" />
-        <span className="mx-1 h-8 w-px shrink-0 bg-line" aria-hidden />
-        <TransposeControl value={transpose} onChange={setTranspose} originalKey={song.original_key} />
-        <NumbersControl value={numbers} onChange={setNumbers} />
-        <FontControl value={font} onChange={setFont} />
-        <SheetColorButton className="bg-surface-2" />
-        {song.apple_url && (
-          <a href={song.apple_url} target="_blank" rel="noopener noreferrer" className="ml-auto shrink-0 text-sm font-bold text-muted hover:text-ink hover:underline">
-            Apple Music ↗
-          </a>
-        )}
+        <span className="mx-1 hidden h-8 w-px shrink-0 bg-line sm:block" aria-hidden />
+        <span className="max-sm:ml-auto"><TransposeControl value={transpose} onChange={setTranspose} originalKey={song.original_key} /></span>
+        <span className="hidden sm:contents">{view}</span>
+        <Popover label="Pengaturan tampilan" buttonClass="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-muted transition hover:text-ink data-[open]:text-ink sm:hidden" button={<SlidersIcon className="size-5" />} panelClass="w-[min(20rem,calc(100vw-16px))] p-4">
+          {() => (
+            <div className="grid gap-4 text-sm">
+              <Row label="Chord"><NumbersControl value={numbers} onChange={setNumbers} /></Row>
+              <Row label="Ukuran teks"><FontControl value={font} onChange={setFont} /></Row>
+              <Row label="Warna teks"><SheetColorButton className="bg-surface-2" /></Row>
+              {song.apple_url && (
+                <a href={song.apple_url} target="_blank" rel="noopener noreferrer" className="border-t border-line pt-3 font-bold text-muted hover:text-ink">Dengarkan di Apple Music ↗</a>
+              )}
+            </div>
+          )}
+        </Popover>
       </div>
 
       {versions.length > 1 && (
@@ -156,3 +175,12 @@ export function SongView({ song: base, versions = [] }: { song: Song; versions?:
 }
 
 
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="font-semibold">{label}</span>
+      {children}
+    </div>
+  );
+}
