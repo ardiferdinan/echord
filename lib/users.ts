@@ -104,3 +104,18 @@ export async function saveSetlists(userId: number, data: unknown[]) {
   await db()`insert into user_setlists (user_id, data, updated_at) values (${userId}, ${JSON.stringify(data)}::jsonb, now())
     on conflict (user_id) do update set data = excluded.data, updated_at = now()`;
 }
+
+// ---------- Echord Learn progress, one JSON document per account ----------
+let learnTable: Promise<unknown> | null = null;
+const ensureLearn = () =>
+  (learnTable ??= db()`create table if not exists user_learn (
+    user_id int primary key references users(id) on delete cascade, data jsonb not null default '{}', updated_at timestamptz not null default now())`);
+export async function getLearn(userId: number): Promise<unknown | null> {
+  await ensureLearn();
+  return ((await db()`select data from user_learn where user_id = ${userId}`) as { data: unknown }[])[0]?.data ?? null;
+}
+export async function saveLearn(userId: number, data: unknown) {
+  await ensureLearn();
+  await db()`insert into user_learn (user_id, data, updated_at) values (${userId}, ${JSON.stringify(data)}::jsonb, now())
+    on conflict (user_id) do update set data = excluded.data, updated_at = now()`;
+}

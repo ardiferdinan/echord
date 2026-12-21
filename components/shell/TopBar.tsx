@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { logout } from "@/app/login/actions";
 import { forgetMe, useMe } from "@/lib/me";
 import { clearLocalSetlists, pushSetlists } from "../SetlistSync";
+import { clearLocalLearn, pushLearn } from "../LearnSync";
 import { Popover, menuItem } from "../Popover";
 import { ChevronIcon, LogoutIcon, Mark, SearchIcon, UserIcon } from "../icons";
 
@@ -40,8 +41,9 @@ function AccountMenu() {
   const [leaving, setLeaving] = useState(false);
   const signOut = async () => {
     setLeaving(true);
-    await pushSetlists(); // last edits reach the account before this browser forgets them
+    await Promise.all([pushSetlists(), pushLearn()]); // last edits reach the account before this browser forgets them
     clearLocalSetlists();
+    clearLocalLearn();
     forgetMe();
     await logout();
   };

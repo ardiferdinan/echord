@@ -85,6 +85,12 @@ export const useBandContext = () => useLocal<BandContext>("echord:band", DEFAULT
 export type LearnProgress = { done: string[]; last?: string; best?: Record<string, number> };
 const NO_PROGRESS: LearnProgress = { done: [] };
 export const useLearnProgress = () => useLocal<LearnProgress>("echord:learn", NO_PROGRESS);
+/** Two copies of the same account's progress: every finished lesson, the best score of each, the newest "last". */
+export function mergeProgress(local: LearnProgress, remote: LearnProgress): LearnProgress {
+  const best = { ...remote.best };
+  for (const [k, v] of Object.entries(local.best ?? {})) best[k] = Math.max(best[k] ?? 0, v);
+  return { done: [...new Set([...(remote.done ?? []), ...(local.done ?? [])])], last: local.last ?? remote.last, best };
+}
 
 export const uid = () => crypto.randomUUID().slice(0, 8);
 

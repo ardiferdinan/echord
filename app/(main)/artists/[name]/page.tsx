@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { listSongs } from "@/lib/db";
+import { artistPhotos, listSongs } from "@/lib/db";
 import { TrackList, track } from "@/components/library";
 import { PlayButton } from "@/components/player/PlayButton";
 
@@ -24,7 +24,7 @@ async function Artist({ params }: Pick<PageProps<"/artists/[name]">, "params">) 
   const name = decodeURIComponent((await params).name);
   const { songs, total } = await listSongs({ artist: name, per: 200 });
   if (!songs.length) notFound();
-  const cover = songs.find((s) => s.artwork_url)?.artwork_url;
+  const cover = (await artistPhotos()).get(name) ?? songs.find((s) => s.artwork_url)?.artwork_url;
   const first = songs.find((s) => s.has_preview);
 
   return (

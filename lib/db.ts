@@ -31,15 +31,40 @@ const db = () => {
   return neon(process.env.DATABASE_URL);
 };
 
+// ---------- artist photos (scripts/artist-photos.mts) ----------
+let photos: { at: number; map: Promise<Map<string, string>> } | null = null;
+/** artist -> Deezer photo, cached in memory for 10 minutes; empty if the table is not there yet. */
+export function artistPhotos() {
+  if (!photos || Date.now() - photos.at > 600_000)
+    photos = {
+      at: Date.now(),
+      map: db()`select artist, url from artist_photos where url is not null`
+        .then((rows) => new Map((rows as { artist: string; url: string }[]).map((r) => [r.artist, r.url])))
+        .catch(() => new Map()),
+    };
+  return photos.map;
+}
+/** Songs without a cover get their artist's photo instead. */
+async function withArtistPhotos<T extends { artist: string | null; artwork_url?: string | null }>(rows: T[]): Promise<T[]> {
+  if (rows.every((r) => r.artwork_url)) return rows;
+  const map = await artistPhotos();
+  return rows.map((r) => (r.artwork_url || !r.artist || !map.has(r.artist) ? r : { ...r, artwork_url: map.get(r.artist) }));
+}
+/** Artist cards show the artist's photo when there is one, else one of their covers. */
+async function artistCardPhotos(rows: ArtistCard[]): Promise<ArtistCard[]> {
+  const map = await artistPhotos();
+  return rows.map((r) => ({ ...r, artwork_url: map.get(r.artist) ?? r.artwork_url }));
+}
+
 // ponytail: ILIKE scan, switch to pg_trgm index when the catalog reaches thousands of songs
 export async function searchSongs(q: string, limit = 30): Promise<Song[]> {
   const t = q.trim();
-  if (!t) return (await db()`select *, (preview_url is not null or deezer_id is not null) as has_preview, (select count(*) from songs v where v.version_of = songs.id)::int as version_count from songs where status = 'published' order by created_at desc limit ${limit}`) as Song[];
+  if (!t) return withArtistPhotos((await db()`select *, (preview_url is not null or deezer_id is not null) as has_preview, (select count(*) from songs v where v.version_of = songs.id)::int as version_count from songs where status = 'published' order by created_at desc limit ${limit}`) as Song[]);
   const like = `%${t}%`;
-  return (await db()`
+  return withArtistPhotos((await db()`
     select *, (preview_url is not null or deezer_id is not null) as has_preview, (select count(*) from songs v where v.version_of = songs.id)::int as version_count
     from songs where status = 'published' and (title ilike ${like} or artist ilike ${like})
-    order by title limit ${limit}`) as Song[];
+    order by title limit ${limit}`) as Song[]);
 }
 
 export type SongCard = Pick<Song, "id" | "slug" | "title" | "artist" | "original_key" | "artwork_url" | "album" | "has_preview">;
@@ -60,7 +85,7 @@ export async function listSongs({ q = "", letter = "", artist = "", page = 1, pe
       case when ${!!t} and artwork_url is null then 1 else 0 end,
       lower(title)
     limit ${per} offset ${(Math.max(1, page) - 1) * per}`) as (SongCard & { total: number })[];
-  return { songs: rows, total: rows[0]?.total ?? 0 };
+  return { songs: await withArtistPhotos(rows), total: rows[0]?.total ?? 0 };
 }
 
 /** Shelf of covers: random songs that have artwork (a different mix on every visit). */
@@ -72,21 +97,21 @@ export async function randomSongs(limit = 12): Promise<SongCard[]> {
 
 export type ArtistCard = { artist: string; songs: number; artwork_url: string | null };
 
-/** Artists with the most songs, each with one of their covers. */
+/** Artists with the most songs, each with their photo or one of their covers. */
 export async function topArtists(limit = 12): Promise<ArtistCard[]> {
-  return (await db()`
+  return db()`
     select artist, count(*)::int as songs, (array_agg(artwork_url order by id) filter (where artwork_url is not null))[1] as artwork_url
     from songs where status = 'published' and artist is not null and artist <> '' and artist <> 'Various Artists'
-    group by artist order by count(*) desc limit ${limit}`) as ArtistCard[];
+    group by artist order by count(*) desc limit ${limit}`.then((r) => artistCardPhotos(r as ArtistCard[]));
 }
 
 /** Search: artists whose name matches, most songs first. */
 export async function searchArtists(q: string, limit = 12): Promise<ArtistCard[]> {
   const like = `%${q.trim()}%`;
-  return (await db()`
+  return db()`
     select artist, count(*)::int as songs, (array_agg(artwork_url order by id) filter (where artwork_url is not null))[1] as artwork_url
     from songs where status = 'published' and artist ilike ${like} and artist <> 'Various Artists'
-    group by artist order by (lower(artist) = lower(${q.trim()})) desc, count(*) desc limit ${limit}`) as ArtistCard[];
+    group by artist order by (lower(artist) = lower(${q.trim()})) desc, count(*) desc limit ${limit}`.then((r) => artistCardPhotos(r as ArtistCard[]));
 }
 
 /** One genre's songs (covers first, then A–Z), paginated. */
@@ -95,7 +120,7 @@ export async function genreSongs(g: Genre, page = 1, per = 50): Promise<{ songs:
     select id, slug, title, artist, original_key, artwork_url, album, (preview_url is not null or deezer_id is not null) as has_preview, count(*) over()::int as total
     from songs where status = 'published' and genre = ${g.slug}
     order by artwork_url is null, lower(title) limit ${per} offset ${(Math.max(1, page) - 1) * per}`) as (SongCard & { total: number })[];
-  return { songs: rows, total: rows[0]?.total ?? 0 };
+  return { songs: await withArtistPhotos(rows), total: rows[0]?.total ?? 0 };
 }
 
 /** Song count and one cover per genre, for the browse tiles. */
@@ -159,7 +184,7 @@ export async function importedUrls(): Promise<Set<string>> {
 }
 
 export async function getSong(slug: string): Promise<Song | undefined> {
-  return ((await db()`select * from songs where slug = ${slug} and status = 'published'`) as Song[])[0];
+  return (await withArtistPhotos((await db()`select * from songs where slug = ${slug} and status = 'published'`) as Song[]))[0];
 }
 
 export const slugify = (s: string) =>
@@ -197,7 +222,7 @@ export async function saveShared(id: string, token: string, data: unknown) {
 /** Echord Learn: a few songs (covers first, random) matching a lesson's SongQuery. */
 export async function exampleSongs(q: SongQuery, limit = 8): Promise<SongCard[]> {
   const pairs = q.progression ? progressionRes(q.progression) : [];
-  return (await db()`
+  return withArtistPhotos((await db()`
     select id, slug, title, artist, original_key, artwork_url, album, (preview_url is not null or deezer_id is not null) as has_preview
     from songs
     where status = 'published'
@@ -209,5 +234,5 @@ export async function exampleSongs(q: SongQuery, limit = 8): Promise<SongCard[]>
         select 1 from unnest(${pairs.map((p) => p[0])}::text[], ${pairs.map((p) => p[1])}::text[]) as t(k, re)
         where songs.original_key = t.k and songs.content ~ t.re))
     order by (artwork_url is null), random()
-    limit ${limit}`) as SongCard[];
+    limit ${limit}`) as SongCard[]);
 }

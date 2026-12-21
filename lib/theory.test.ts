@@ -88,3 +88,23 @@ test("example-song patterns match ChordPro text", async () => {
   assert.match(text, new RegExp(CHORD.m7));
   assert.doesNotMatch(text, new RegExp(CHORD.dom7));
 });
+
+test("learn progress from two browsers adds up", async () => {
+  const { mergeProgress } = await import("./storage");
+  const m = mergeProgress({ done: ["a/1", "b/2"], last: "b/2", best: { "a/1": 2, "b/2": 4 } }, { done: ["a/1", "c/3"], last: "c/3", best: { "a/1": 4 } });
+  assert.deepEqual(m.done.sort(), ["a/1", "b/2", "c/3"]);
+  assert.equal(m.last, "b/2");
+  assert.deepEqual(m.best, { "a/1": 4, "b/2": 4 });
+  assert.deepEqual(mergeProgress({ done: [] }, { done: ["x"], last: "x" }).last, "x");
+});
+
+test("artist names match Deezer's", async () => {
+  const { primaryArtist, sameName } = await import("./artists");
+  assert.ok(sameName("Hillsong UNITED", "Hillsong United"));
+  assert.ok(sameName("Beyoncé", "Beyonce"));
+  assert.ok(!sameName("Hillsong", "Hillsong Worship"));
+  assert.equal(primaryArtist("Gloria Trio, feat. Rick"), "Gloria Trio");
+  assert.equal(primaryArtist("Gloria Trio & Trio Yobel"), "Gloria Trio");
+  assert.equal(primaryArtist("LOJ Worship X HSM Worship"), "LOJ Worship");
+  assert.equal(primaryArtist("Planetshakers"), "Planetshakers");
+});

@@ -57,7 +57,17 @@ create table if not exists user_setlists (
   updated_at timestamptz not null default now()
 );
 
+-- each account's Echord Learn progress (components/LearnSync.tsx); also created on first use (lib/users.ts)
+create table if not exists user_learn (
+  user_id int primary key references users(id) on delete cascade,
+  data jsonb not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
 -- forgotten password links (lib/reset.ts): sha256 of the token, one-time, 30 minutes
 create table if not exists password_resets (
   token_hash text primary key, user_id int not null references users(id) on delete cascade,
   created_at timestamptz not null default now(), expires_at timestamptz not null);
+
+-- artist photos from Deezer (scripts/artist-photos.mts); url null = checked, no match
+create table if not exists artist_photos (artist text primary key, url text, checked_at timestamptz not null default now());

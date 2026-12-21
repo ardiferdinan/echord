@@ -1,6 +1,7 @@
 import { ViewTransition } from "react";
 import { PlayerProvider } from "@/components/player/PlayerProvider";
 import { SetlistSync } from "@/components/SetlistSync";
+import { LearnSync } from "@/components/LearnSync";
 import { PlayerBar } from "@/components/player/PlayerBar";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
@@ -14,6 +15,7 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
   return (
     <PlayerProvider>
       <SetlistSync />
+      <LearnSync />
       <div className="grid h-svh grid-rows-[minmax(0,1fr)_auto] lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-2 lg:p-2 lg:pb-0">
         <aside className="hidden min-h-0 lg:flex lg:flex-col">
           <Sidebar />
