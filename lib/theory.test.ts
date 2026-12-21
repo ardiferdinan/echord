@@ -74,3 +74,17 @@ test("capo maths", () => {
   assert.equal(capoKey("C", 5), "F");
   assert.deepEqual(capoOptions("Bb").map((o) => `${o.shape}${o.capo}`), ["A1", "G3", "E6"]);
 });
+
+test("example-song patterns match ChordPro text", async () => {
+  const { CHORD, progressionRes, sequenceRe } = await import("./examples");
+  const text = "Keti[G]ka Jalan Kulalu[D/F#]i\nBerpu[Em]tar Di Padang Gu[C]run [Cmaj7] [Dsus] [Bbm7]";
+  const g = progressionRes([1, 5, 6, 4]).find(([k]) => k === "G")![1];
+  assert.match(text, new RegExp(g));
+  assert.doesNotMatch(text, new RegExp(sequenceRe(["G", "Em", "D"])));
+  assert.doesNotMatch("[Em7] x [C]", new RegExp(sequenceRe(["Em", "C"])));
+  assert.match(text, new RegExp(CHORD.slash));
+  assert.match(text, new RegExp(CHORD.maj7));
+  assert.match(text, new RegExp(CHORD.sus4));
+  assert.match(text, new RegExp(CHORD.m7));
+  assert.doesNotMatch(text, new RegExp(CHORD.dom7));
+});

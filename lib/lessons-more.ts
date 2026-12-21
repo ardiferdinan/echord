@@ -2,6 +2,7 @@
 // Same rules as lib/learn.ts: English names, Indonesian teaching, our own text and pictures.
 import type { Lesson, Unit } from "./learn";
 import { INSTRUMENTS, type InstrumentId } from "./anatomy";
+import { CHORD } from "./examples";
 import {
   CHROMATIC, INTERVALS, NASHVILLE, capoKey, capoOptions, choice, diatonic, invertInterval, pick, progression, rising, shuffle, up, type Question,
 } from "./theory";
@@ -193,6 +194,7 @@ export const rhythm: Unit = {
         },
         {
           title: "Tempo dalam BPM",
+          songs: { label: "Lagu pelan (di bawah 75 BPM)", bpm: [40, 75] },
           body: ["**Tempo** adalah kecepatan ketukan, diukur dalam **BPM** (beats per minute). 60 BPM = satu ketukan per detik. Lagu ballad sekitar 60–75, lagu pujian cepat 120 ke atas.", "Ganti tempo dan rasakan bedanya."],
           widget: { type: "rhythm", meter: "4/4", rows: [beat4()], bpm: 60 },
         },
@@ -329,6 +331,7 @@ export const intervals: Unit = {
         },
         {
           title: "Power chord = 5th",
+          songs: { label: "Lagu dengan power chord", content: CHORD.power },
           body: ["**Power chord** (C5, G5) yang dipakai gitar listrik hanyalah nada dasar + **perfect 5th**. Tanpa ters, jadi tidak mayor dan tidak minor."],
           widget: { type: "interval", only: ["P5", "P8"], start: "P5" },
         },
@@ -434,6 +437,7 @@ export const chordsInKey: Unit = {
         },
         {
           title: "Pola: M m m M M m dim",
+          songs: { label: "Lagu dengan 1 4 5 6m dalam satu progresi", progression: [1, 4, 5, 6] },
           body: [
             "Di kunci mayor mana pun polanya sama: **1 mayor, 2 minor, 3 minor, 4 mayor, 5 mayor, 6 minor, 7 diminished**.",
             "Di kunci G: G, Am, Bm, C, D, Em, F#dim. Ganti kunci dan lihat polanya tetap.",
@@ -472,6 +476,7 @@ export const chordsInKey: Unit = {
         },
         {
           title: "Satu chart, semua kunci",
+          songs: { label: "Lagu dengan 1 5 6m 4", progression: [1, 5, 6, 4] },
           body: ["Kelebihannya: lembar angka tidak berubah saat pemimpin pujian minta ganti kunci. **1 5 6m 4** tetap 1 5 6m 4, di kunci G maupun Bb."],
           widget: { type: "progression", options: [{ label: "1 5 6m 4", degrees: [1, 5, 6, 4] }] },
         },
@@ -498,6 +503,7 @@ export const chordsInKey: Unit = {
       steps: [
         {
           title: "Minor relatif, chord sama",
+          songs: { label: "Lagu di kunci minor", minor: true },
           body: ["Kunci A minor memakai nada yang sama dengan C mayor, jadi chord-nya juga sama: **Am Bdim C Dm Em F G**. Bedanya hanya rumahnya: lagu berpusat di Am."],
           widget: { type: "diatonic", minor: true },
         },
@@ -571,11 +577,13 @@ export const progressions: Unit = {
       steps: [
         {
           title: "Pola yang berulang",
+          songs: { label: "Lagu dengan 1 5 6m 4", progression: [1, 5, 6, 4] },
           body: ["Ribuan lagu memakai pola chord yang sama, hanya di kunci yang berbeda. Kalau kamu hafal polanya dalam angka, kamu bisa mengiringi banyak lagu dengan cepat.", "Pilih progresi dan putar."],
           widget: { type: "progression", options: COMMON },
         },
         {
           title: "Ganti kunci",
+          songs: { label: "Lagu dengan 6m 4 1 5", progression: [6, 4, 1, 5] },
           body: ["Pilih kunci lain. Chord-nya berubah, tapi angka dan rasanya tetap. Inilah kenapa chord angka (123) sangat praktis."],
           widget: { type: "progression", tonic: "D", options: COMMON.slice(0, 1) },
         },
@@ -614,6 +622,7 @@ export const progressions: Unit = {
         },
         {
           title: "Dengarkan di lagu",
+          songs: { label: "Lagu dengan 4 5 1", progression: [4, 5, 1] },
           body: ["Perhatikan akhir verse dan reff lagu favoritmu. Verse sering berhenti di **5** (half cadence) supaya terasa ingin masuk reff, dan reff terakhir ditutup dengan **5 → 1**."],
         },
       ],
@@ -632,6 +641,7 @@ export const progressions: Unit = {
       steps: [
         {
           title: "Turun satu kuint",
+          songs: { label: "Lagu dengan 6m 2m 5 1", progression: [6, 2, 5, 1] },
           body: ["Progresi yang akarnya terus turun 5 nada (naik 4) terdengar sangat kuat: **6m → 2m → 5 → 1**. Di kunci C: Am, Dm, G, C. Ini mengikuti lingkaran kuint berlawanan arah jarum jam."],
           widget: { type: "progression", tonic: "C", options: [{ label: "6m 2m 5 1", degrees: [6, 2, 5, 1] }, { label: "3m 6m 2m 5 1", degrees: [3, 6, 2, 5, 1] }] },
         },
@@ -673,6 +683,7 @@ export const bandSkills: Unit = {
         },
         {
           title: "Kenapa ganti kunci",
+          songs: { label: "Lagu asli di kunci B", keys: ["B"] },
           body: [
             "Alasan paling umum: **jangkauan suara penyanyi**. Lagu asli di kunci B mungkin terlalu tinggi untuk jemaat, jadi diturunkan ke G atau A.",
             "Di halaman lagu Echord, tombol **− kunci +** melakukannya untukmu, dan setlist mengingat kunci pilihanmu.",
@@ -704,6 +715,7 @@ export const bandSkills: Unit = {
         },
         {
           title: "Lagu di kunci sulit",
+          songs: { label: "Lagu di kunci Bb dan Eb, cocok pakai capo", keys: ["Bb", "Eb"] },
           body: ["Lagu di kunci Bb atau Eb banyak barre-nya. Dengan capo, kamu bisa memakai bentuk terbuka: **Bb = bentuk G + capo 3** atau **bentuk A + capo 1**.", "Pilih kunci lagu di kotak bawah untuk melihat pilihannya."],
           widget: { type: "capo" },
         },
@@ -729,6 +741,7 @@ export const bandSkills: Unit = {
       steps: [
         {
           title: "Chord di atas lirik",
+          songs: { label: "Lagu dengan banyak slash chord", content: CHORD.slash },
           body: [
             "Di lembar chord, chord ditulis **tepat di atas suku kata** tempat chord itu berganti. Label seperti **VERSE** dan **CHORUS** menunjukkan bagian lagu.",
             "Coba ubah ke **123** dan geser kuncinya, seperti di halaman lagu Echord.",

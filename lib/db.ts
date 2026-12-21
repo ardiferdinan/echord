@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { genreFor, type Genre } from "./genres";
+import { progressionRes, type SongQuery } from "./examples";
 
 export type Song = {
   id: number;
@@ -191,4 +192,22 @@ export async function saveShared(id: string, token: string, data: unknown) {
       where shared_setlists.token = excluded.token
     returning id`;
   return rows.length > 0;
+}
+
+/** Echord Learn: a few songs (covers first, random) matching a lesson's SongQuery. */
+export async function exampleSongs(q: SongQuery, limit = 8): Promise<SongCard[]> {
+  const pairs = q.progression ? progressionRes(q.progression) : [];
+  return (await db()`
+    select id, slug, title, artist, original_key, artwork_url, album, (preview_url is not null or deezer_id is not null) as has_preview
+    from songs
+    where status = 'published'
+      and (${!q.keys} or original_key = any(${q.keys ?? []}::text[]))
+      and (${!q.minor} or original_key ~ 'm$')
+      and (${!q.content} or content ~ ${q.content ?? ""})
+      and (${!q.bpm} or bpm between ${q.bpm?.[0] ?? 0} and ${q.bpm?.[1] ?? 0})
+      and (${!pairs.length} or exists (
+        select 1 from unnest(${pairs.map((p) => p[0])}::text[], ${pairs.map((p) => p[1])}::text[]) as t(k, re)
+        where songs.original_key = t.k and songs.content ~ t.re))
+    order by (artwork_url is null), random()
+    limit ${limit}`) as SongCard[];
 }

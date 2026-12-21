@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, Suspense, use, useEffect, useRef, useState, type ReactNode } from "react";
+import type { SongCard } from "@/lib/db";
+import type { SongQuery } from "@/lib/examples";
+import { Cover } from "../library";
 import { allLessons, findLesson } from "@/lib/learn";
 import { playNotes } from "@/lib/sound";
 import { useLearnProgress as useProgress } from "@/lib/storage";
@@ -18,7 +21,7 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-export function LessonPlayer({ unitId, lessonId }: { unitId: string; lessonId: string }) {
+export function LessonPlayer({ unitId, lessonId, examples }: { unitId: string; lessonId: string; examples: Promise<SongCard[][]> }) {
   const found = findLesson(unitId, lessonId)!;
   const { unit, lesson, id } = found;
   const [progress, setProgress] = useProgress();
@@ -156,6 +159,11 @@ export function LessonPlayer({ unitId, lessonId }: { unitId: string; lessonId: s
           {s.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
         </div>
         {s.widget && <div className="mt-6 rounded-xl bg-card p-4 sm:p-6"><WidgetView w={s.widget} /></div>}
+        {s.songs && (
+          <Suspense fallback={<ExamplesSkeleton q={s.songs} />}>
+            <Examples q={s.songs} songs={examples} step={step} />
+          </Suspense>
+        )}
       </div>
     );
   }
@@ -237,5 +245,56 @@ function Burst() {
       <circle r={30} fill="#1ed760" className="animate-[pop_.5s_ease-out_both] [transform-box:fill-box] [transform-origin:center] motion-reduce:animate-none" />
       <path d="M-13 1 l9 9 l18 -19" fill="none" stroke="#000" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+function ExamplesHead({ q }: { q: SongQuery }) {
+  return (
+    <h3 className="mb-3 mt-8 flex items-baseline gap-2 text-lg font-bold">
+      Contoh lagu di Echord <span className="text-sm font-normal text-muted">· {q.label}</span>
+    </h3>
+  );
+}
+
+const ROW = "-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 [scrollbar-width:none]";
+
+function ExamplesSkeleton({ q }: { q: SongQuery }) {
+  return (
+    <section aria-hidden>
+      <ExamplesHead q={q} />
+      <div className={ROW}>
+        {Array.from({ length: 4 }, (_, i) => (
+          <span key={i} className="w-36 shrink-0 sm:w-40">
+            <span className="block aspect-square animate-pulse rounded-md bg-white/10" />
+            <span className="mt-2 block h-4 w-4/5 animate-pulse rounded bg-white/10" />
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Songs from the catalog that use what this step teaches; tapping one opens its chord sheet. */
+function Examples({ q, songs, step }: { q: SongQuery; songs: Promise<SongCard[][]>; step: number }) {
+  const list = use(songs)[step] ?? [];
+  if (!list.length) return null;
+  return (
+    <section>
+      <ExamplesHead q={q} />
+      <ul className={ROW}>
+        {list.map((x) => (
+          <li key={x.id} className="w-36 shrink-0 snap-start sm:w-40">
+            <Link href={`/songs/${x.slug}`} className="group block rounded-lg p-1.5 transition hover:bg-card-hover">
+              <span className="relative block">
+                <Cover s={x} className="aspect-square w-full rounded-md text-3xl shadow-lg shadow-black/40" sizes="160px" />
+                {x.original_key && <span className="absolute bottom-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold">Kunci {x.original_key}</span>}
+              </span>
+              <span className="mt-2 block truncate text-sm font-bold group-hover:underline">{x.title}</span>
+              <span className="block truncate text-xs text-muted">{x.artist || "Tanpa nama penyanyi"}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

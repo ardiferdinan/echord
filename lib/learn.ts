@@ -6,6 +6,7 @@ import {
 } from "./theory";
 import type { Drum } from "./sound";
 import type { InstrumentId } from "./anatomy";
+import { CHORD, type SongQuery } from "./examples";
 import { bandSkills, chordsInKey, instruments, intervals, progressions, rhythm } from "./lessons-more";
 
 /** Interactive picture shown with a step. */
@@ -26,7 +27,8 @@ export type Widget =
   | { type: "sheet" }
   | { type: "anatomy"; instrument: InstrumentId; focus?: string };
 
-export type Step = { title: string; body: string[]; widget?: Widget };
+/** `songs`: catalog songs that use what the step teaches, shown under it as examples. */
+export type Step = { title: string; body: string[]; widget?: Widget; songs?: SongQuery };
 export type Lesson = { id: string; title: string; blurb: string; steps: Step[]; quiz: () => Question[] };
 export type Art = "scales" | "chords" | "rhythm" | "intervals" | "keys" | "progressions" | "modern" | "instruments";
 export type Unit = { id: string; title: string; blurb: string; color: string; art: Art; lessons: Lesson[] };
@@ -116,6 +118,7 @@ const scales: Unit = {
         },
         {
           title: "Pindah nada dasar",
+          songs: { label: "Lagu di kunci G", keys: ["G"] },
           body: [
             "Ganti nada dasarnya. Polanya tetap sama, tapi muncul kres atau mol supaya jaraknya pas.",
             "G mayor butuh F#, D mayor butuh F# dan C#. Itulah tanda kres dan mol sebuah kunci.",
@@ -164,6 +167,7 @@ const scales: Unit = {
         },
         {
           title: "Di lembar chord",
+          songs: { label: "Lagu di kunci minor", minor: true },
           body: [
             "Kunci minor ditulis dengan **m**: Am, Em, Bm. Lagu di kunci Am biasanya dimulai dan berakhir di chord Am.",
             "Di lagu minor sering muncul chord **E** (bukan Em) sebelum kembali ke Am. Itu datang dari minor harmonik, yang menaikkan nada ketujuh. Kita bahas di unit Progressions.",
@@ -225,6 +229,7 @@ const scales: Unit = {
       steps: [
         {
           title: "Kunci lagu",
+          songs: { label: "Lagu di kunci D", keys: ["D"] },
           body: [
             "**Kunci** (key) lagu adalah tangga nada yang jadi rumah lagu itu. Lagu di kunci G biasanya dimulai dan berakhir di chord G, dan memakai nada G mayor.",
             "Di Echord, kunci ditulis di setiap lagu (misalnya **Kunci D**), dan transpose mengubahnya.",
@@ -320,11 +325,13 @@ const chords: Unit = {
       steps: [
         {
           title: "Diminished: 3 + 3",
+          songs: { label: "Lagu dengan chord dim", content: CHORD.dim },
           body: ["**Diminished (dim)** adalah dua ters minor: 3 + 3 half step. Bdim = B D F.", "Bunyinya tegang dan sering dipakai sebagai chord jembatan (passing chord), misalnya C – C#dim – Dm."],
           widget: { type: "builder", root: "B", qualities: ["dim"], roots: true },
         },
         {
           title: "Augmented: 4 + 4",
+          songs: { label: "Lagu dengan chord aug", content: CHORD.aug },
           body: ["**Augmented (aug, +)** adalah dua ters mayor: 4 + 4. Caug = C E G#.", "Terdengar mengambang, dan biasanya muncul sesaat sebelum pindah ke chord berikutnya."],
           widget: { type: "builder", root: "C", qualities: ["aug"], roots: true },
         },
@@ -354,16 +361,19 @@ const chords: Unit = {
         },
         {
           title: "maj7",
+          songs: { label: "Lagu dengan chord maj7", content: CHORD.maj7 },
           body: ["**Cmaj7** = C E G B. Lembut dan terasa mewah, khas lagu yang tenang. Di gitar sering dimainkan sebagai pengganti chord mayor biasa."],
           widget: { type: "builder", root: "F", qualities: ["maj7", ""] },
         },
         {
           title: "7 (dominan)",
+          songs: { label: "Lagu dengan chord 7 dominan", content: CHORD.dom7 },
           body: ["**C7** = C E G Bb. Nada ketujuhnya diturunkan setengah.", "Chord ini terdengar ingin pulang, dan biasanya disusul chord yang lima nada di bawahnya: C7 ke F, G7 ke C, D7 ke G."],
           widget: { type: "builder", root: "G", qualities: ["7", ""] },
         },
         {
           title: "m7",
+          songs: { label: "Lagu dengan chord m7", content: CHORD.m7 },
           body: ["**Am7** = A C E G. Minor yang lebih lembut. Am7, Em7 dan Bm7 sering menggantikan Am, Em dan Bm biasa."],
           widget: { type: "builder", root: "A", qualities: ["m7", "m"], roots: true },
         },
@@ -396,6 +406,7 @@ const chords: Unit = {
         },
         {
           title: "Kenapa dipakai",
+          songs: { label: "Lagu dengan D – D/F# – G", content: "\\[D\\][^\\[]*\\[D/F#\\][^\\[]*\\[G\\]" },
           body: [
             "Slash chord membuat bass berjalan mulus. **C – G/B – Am**: bass-nya turun C, B, A.",
             "Pola yang sangat sering muncul di lagu worship: **D – D/F# – G**. Bass naik D, F#, G.",
@@ -420,16 +431,19 @@ const chords: Unit = {
       steps: [
         {
           title: "sus4",
+          songs: { label: "Lagu dengan chord sus4", content: CHORD.sus4 },
           body: ["**sus** berarti *suspended*: nada ketiga diganti. **Csus4** = C F G, nada 3 diganti 4.", "Terdengar menggantung, lalu biasanya kembali ke C."],
           widget: { type: "builder", root: "C", qualities: ["sus4", ""], roots: true },
         },
         {
           title: "sus2",
+          songs: { label: "Lagu dengan chord sus2", content: CHORD.sus2 },
           body: ["**Csus2** = C D G, nada 3 diganti 2. Terang dan terbuka, sangat umum di gitar akustik dan pad keys worship."],
           widget: { type: "builder", root: "D", qualities: ["sus2", ""], roots: true },
         },
         {
           title: "add9",
+          songs: { label: "Lagu dengan chord add9", content: CHORD.add9 },
           body: ["**Cadd9** = C E G + D. Bedanya dengan sus2: nada ketiga **tetap ada**, lalu nada 9 (nada 2 satu oktaf di atas) ditambahkan."],
           widget: { type: "builder", root: "C", qualities: ["add9", "sus2"], roots: true },
         },

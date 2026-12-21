@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { UNITS, allLessons, lessonId } from "@/lib/learn";
 import { useHydrated, useLearnProgress as useProgress } from "@/lib/storage";
-import { ArrowRightIcon, CheckCircleIcon, ChordIcon } from "../icons";
+import { ArrowRightIcon, CheckCircleIcon, ChevronIcon, ChordIcon } from "../icons";
 import { LearnHero, UnitArt } from "./Art";
 
 export function LearnHome() {
@@ -50,12 +50,14 @@ export function LearnHome() {
       </div>
 
       <h2 className="mb-4 mt-10 text-2xl font-bold tracking-[-0.02em]">Units</h2>
-      <ol className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+      <ol className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
         {UNITS.map((u, ui) => {
           const n = u.lessons.filter((l) => done.has(lessonId(u, l))).length;
           return (
             <li key={u.id} className="overflow-hidden rounded-xl bg-card">
-              <div className="flex gap-4 p-4">
+              {/* collapsed by default, except the unit you are working on */}
+              <details open={u.id === resume.unit.id} className="group/unit">
+              <summary className="flex cursor-pointer list-none gap-4 p-4 transition hover:bg-white/[0.03] [&::-webkit-details-marker]:hidden">
                 <UnitArt art={u.art} color={u.color} className="size-24 shrink-0 rounded-lg shadow-lg shadow-black/40 sm:size-28" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold uppercase tracking-widest text-muted">Unit {ui + 1}</p>
@@ -68,7 +70,8 @@ export function LearnHome() {
                     <span className="text-xs font-bold text-muted">{n}/{u.lessons.length}</span>
                   </div>
                 </div>
-              </div>
+                <ChevronIcon dir="right" className="size-5 shrink-0 self-center text-muted transition group-open/unit:rotate-90" />
+              </summary>
               <ul className="border-t border-white/5 p-2">
                 {u.lessons.map((l, li) => {
                   const ok = done.has(lessonId(u, l));
@@ -85,6 +88,7 @@ export function LearnHome() {
                   );
                 })}
               </ul>
+              </details>
             </li>
           );
         })}
