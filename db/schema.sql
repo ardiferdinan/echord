@@ -56,3 +56,8 @@ create table if not exists user_setlists (
   data jsonb not null default '[]',
   updated_at timestamptz not null default now()
 );
+
+-- forgotten password links (lib/reset.ts): sha256 of the token, one-time, 30 minutes
+create table if not exists password_resets (
+  token_hash text primary key, user_id int not null references users(id) on delete cascade,
+  created_at timestamptz not null default now(), expires_at timestamptz not null);

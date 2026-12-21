@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION, SESSION_DAYS, sessionToken } from "@/lib/auth";
+import { finishReset, requestReset } from "@/lib/reset";
 import { createUser, ensureTables, usernameFor, findLogin, userCount, verifyPassword } from "@/lib/users";
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -56,4 +57,28 @@ async function signIn(form: FormData): Promise<string | { next: string }> {
 export async function logout() {
   (await cookies()).delete(SESSION);
   redirect("/login");
+}
+
+type Note = { ok?: string; error?: string; email?: string } | null;
+
+export async function forgotPassword(_: Note, form: FormData): Promise<Note> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Isi email yang valid.", email };
+  try {
+    await requestReset(email);
+  } catch (e) {
+    return { error: (e as Error).message, email };
+  }
+  return { ok: `Kalau ${email} terdaftar, link reset sudah dikirim. Cek inbox atau folder spam. Link berlaku 30 menit.` };
+}
+
+export async function setNewPassword(_: Note, form: FormData): Promise<Note> {
+  const password = String(form.get("password") ?? "");
+  if (password !== String(form.get("again") ?? "")) return { error: "Kedua password tidak sama." };
+  try {
+    await finishReset(String(form.get("token") ?? ""), password);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  redirect("/login?reset=1");
 }
