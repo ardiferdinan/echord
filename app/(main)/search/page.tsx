@@ -6,6 +6,7 @@ import { genreStats, listSongs, searchArtists, type ArtistCard as Artist, type S
 import { GENRES } from "@/lib/genres";
 import { ArtistCard, Cover, Shelf, TrackList, artistHref } from "@/components/library";
 import { PlayButton } from "@/components/player/PlayButton";
+import { AddToSetlist } from "@/components/AddToSetlist";
 
 export const metadata = { title: "Cari" };
 
@@ -121,7 +122,10 @@ function Top({ q, song, artist }: { q: string; song?: SongCard; artist?: Artist 
         <span className="rounded-full bg-black/40 px-2.5 py-1 text-xs font-bold text-ink">Lagu</span>
         {song.artist && <Link href={artistHref(song.artist)} className="relative z-10 ml-2 font-semibold text-ink hover:underline">{song.artist}</Link>}
       </p>
-      {song.has_preview && <PlayButton track={{ ...song }} className="play-pop absolute bottom-5 right-5 z-10" />}
+      <div className="absolute bottom-5 right-5 z-10 flex items-center gap-3">
+        <AddToSetlist song={song} size="lg" />
+        {song.has_preview && <PlayButton track={{ ...song }} className="play-pop" />}
+      </div>
     </div>
   );
 }
