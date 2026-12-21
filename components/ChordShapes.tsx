@@ -13,14 +13,14 @@ const MODES: { label: string; ctx: Pick<BandContext, "instrument" | "guitarType"
 ];
 
 /** Every chord of the song with the suggested shape for the chosen instrument (electric: power chords / top-string triads). */
-export function ChordShapes({ sections, className = "" }: { sections: Section[]; className?: string }) {
+export function ChordShapes({ sections, className = "max-h-[calc(100svh-16rem)]" }: { sections: Section[]; className?: string }) {
   const [ctx, setCtx] = useBandContext();
   const chords = useMemo(() => [...new Set(sections.flatMap((s) => s.lines.flatMap((l) => l.chords.map((c) => c.name))))].slice(0, 24), [sections]);
   if (!chords.length) return null;
   const mode = ctx.instrument === "piano" ? "Piano" : ctx.guitarType === "electric" ? "Elektrik" : "Akustik";
   const tip = suggest(chords[0], ctx).tip;
   return (
-    <div className={`flex max-h-[calc(100svh-16rem)] flex-col rounded-lg bg-card p-4 ${className}`}>
+    <div className={`flex flex-col rounded-lg bg-card p-4 ${className}`}>
       <h2 className="font-bold">Bentuk chord</h2>
       <div className="mt-2 flex rounded-full bg-black/40 p-1 text-xs font-bold" role="group" aria-label="Instrumen">
         {MODES.map((m) => (

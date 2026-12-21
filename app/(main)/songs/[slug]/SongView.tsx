@@ -1,22 +1,22 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState, ViewTransition } from "react";
-import { detectKey, parseSections, transposeKey, transposeSections } from "@/lib/chordpro";
+import { useEffect, useMemo, useRef, useState, ViewTransition } from "react";
+import { detectKey, parseSections, transposeKey, transposeSections, type Section } from "@/lib/chordpro";
 import type { Song, Version } from "@/lib/db";
 import { useRouter } from "next/navigation";
 import { makePrimary } from "./actions";
 import { sourceName } from "@/lib/sources";
 import { useMe } from "@/lib/me";
 import { useBandContext, useLocal } from "@/lib/storage";
-import { BandContextPicker, ChordSheet } from "@/components/ChordSheet";
+import { ChordSheet } from "@/components/ChordSheet";
 import { FontControl, NumbersControl, TransposeControl } from "@/components/Controls";
 import { PlayButton } from "@/components/player/PlayButton";
 import { AddToSetlist } from "@/components/AddToSetlist";
 import { ChordShapes } from "@/components/ChordShapes";
 import { SheetColorButton } from "@/components/SheetColors";
 import { usePlayer } from "@/components/player/PlayerProvider";
-import { NoteIcon, SlidersIcon } from "@/components/icons";
+import { ChordIcon, CloseIcon, NoteIcon, SlidersIcon } from "@/components/icons";
 import { Popover } from "@/components/Popover";
 import { artistHref } from "@/components/library";
 
@@ -46,7 +46,7 @@ export function SongView({ song: base, versions = [] }: { song: Song; versions?:
   const [transpose, setTranspose] = useState(0);
   const [font, setFont] = useLocal("echord:font", 19);
   const [numbers, setNumbers] = useLocal("echord:numbers", false);
-  const [ctx, setCtx] = useBandContext();
+  const [ctx] = useBandContext();
   const target = song.original_key ? transposeKey(song.original_key, transpose) : undefined;
   const sections = useMemo(() => transposeSections(parseSections(song.content), transpose, target), [song.content, transpose, target]);
   const playable = !!(song.preview_url || song.deezer_id);
@@ -156,19 +156,12 @@ export function SongView({ song: base, versions = [] }: { song: Song; versions?:
 
       <div className="mt-4 grid gap-10 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          <details className="group mb-6 w-fit xl:hidden">
-            <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-              Pengaturan band <span className="transition group-open:rotate-180" aria-hidden>▾</span>
-            </summary>
-            <div className="mt-3">
-              <BandContextPicker ctx={ctx} onChange={setCtx} />
-              <p className="mt-2 text-xs text-muted">Dipakai untuk saran voicing saat kamu membuka chord.</p>
-            </div>
-          </details>
+          {/* below xl the shapes rail is hidden: the same panel opens from here as a sheet */}
+          <ShapesSheet sections={sections} label={ctx.instrument === "piano" ? "Piano" : ctx.guitarType === "electric" ? "Gitar elektrik" : "Gitar akustik"} />
           <div id="chords" className="scroll-mt-40" />
           <ChordSheet sections={sections} fontSize={font} numberKey={numbers ? target || detectKey(sections) : undefined} />
         </div>
-        <aside className="hidden xl:block" aria-label="Bentuk chord"><ChordShapes sections={sections} className="sticky top-40" /></aside>
+        <aside className="hidden xl:block" aria-label="Bentuk chord"><ChordShapes sections={sections} className="sticky top-40 max-h-[calc(100svh-16rem)]" /></aside>
       </div>
     </article>
   );
@@ -181,6 +174,32 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
     <div className="flex items-center justify-between gap-3">
       <span className="font-semibold">{label}</span>
       {children}
+    </div>
+  );
+}
+
+/** "Bentuk chord" for phones and tablets: every chord of the song with its suggested shape, in a bottom sheet. */
+function ShapesSheet({ sections, label }: { sections: Section[]; label: string }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  return (
+    <div className="mb-6 xl:hidden">
+      <button type="button" onClick={() => ref.current?.showModal()} className="btn h-10 gap-2 bg-surface-2 px-4 text-sm sm:h-10">
+        <ChordIcon className="size-4" /> Lihat bentuk chord
+        <span className="font-medium text-muted">· {label}</span>
+      </button>
+      <dialog
+        ref={ref}
+        aria-label="Bentuk chord"
+        onClick={(e) => e.target === ref.current && ref.current.close()}
+        className="m-auto w-full max-w-md bg-transparent p-0 text-ink backdrop:bg-black/60 max-sm:mb-0 max-sm:max-w-none"
+      >
+        <div className="relative">
+          <button type="button" onClick={() => ref.current?.close()} aria-label="Tutup" className="btn-icon absolute right-2 top-2 z-10 text-muted hover:text-ink">
+            <CloseIcon className="size-5" />
+          </button>
+          <ChordShapes sections={sections} className="max-h-[80svh] rounded-b-none pb-6 sm:rounded-b-lg" />
+        </div>
+      </dialog>
     </div>
   );
 }
