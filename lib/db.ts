@@ -201,6 +201,8 @@ export async function insertSong(s: NewSong) {
       ${s.title}, ${s.artist}, ${s.category ?? "rohani"}, ${s.original_key}, ${s.bpm}, ${s.content},
       ${s.status ?? "published"}, ${s.submitted_by ?? null}, ${s.source_url ?? null}, ${genreFor(s)}, ${s.version_of ?? null})
     returning slug`) as { slug: string }[];
+  // the main source may not name the singer (JRChord often doesn't): take it from the version
+  if (s.version_of && s.artist) await db()`update songs set artist = ${s.artist} where id = ${s.version_of} and (artist is null or artist = '')`;
   return rows[0].slug;
 }
 
