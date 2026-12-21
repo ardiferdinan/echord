@@ -22,7 +22,8 @@ export function PlayerBar() {
   const nextRepeat = { off: "all", all: "one", one: "off" } as const;
 
   return (
-    <section aria-label="Pemutar preview" className="relative flex h-16 items-center gap-3 rounded-lg bg-[#181818] px-2 lg:h-[72px] lg:rounded-none lg:bg-app lg:px-2">
+    // phones: only while a preview is on (playing or paused), not before one is picked, after it ends or without one
+    <section aria-label="Pemutar preview" className={`${t && !p.error && !p.ended ? "" : "max-lg:hidden"} relative flex h-16 items-center gap-3 rounded-lg bg-[#181818] px-2 lg:h-[72px] lg:rounded-none lg:bg-app lg:px-2`}>
       {/* now playing */}
       <div className="flex min-w-0 flex-1 items-center gap-3 lg:w-[30%] lg:flex-none">
         <span className="grid size-12 shrink-0 place-items-center overflow-clip rounded bg-surface-2 text-muted lg:size-14">

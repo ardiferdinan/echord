@@ -7,6 +7,8 @@ export type Track = { id: number; slug: string; title: string; artist: string | 
 type Player = {
   track: Track | null;
   playing: boolean;
+  /** the last song ran out with nothing after it */
+  ended: boolean;
   loading: boolean;
   error: string | null;
   time: number;
@@ -38,6 +40,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [track, setTrack] = useState<Track | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [ended, setEnded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [time, setTime] = useState(0);
@@ -60,6 +63,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!a) return;
     current.current = t.id;
     setTrack(t);
+    setEnded(false);
     setError(null);
     setLoading(true);
     setTime(0);
@@ -119,7 +123,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     if (index + 1 < queue.length) return jump(index + 1);
     if (repeat !== "off" && queue.length) return jump(0);
-    if (auto) setPlaying(false);
+    if (auto) {
+      setPlaying(false);
+      setEnded(true);
+    }
   };
 
   /** Back to the start of the song, or to the previous one in the first 3 seconds. */
@@ -138,6 +145,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const value: Player = {
     track,
     playing,
+    ended,
     loading,
     error,
     time,
@@ -158,6 +166,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     toggle: () => {
       const a = audio.current;
       if (!a?.src) return void (track && load(track));
+      setEnded(false);
       if (a.paused) a.play();
       else a.pause();
     },
