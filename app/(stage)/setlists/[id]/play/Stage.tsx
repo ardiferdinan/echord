@@ -252,7 +252,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
         <span className="mx-1 hidden h-6 w-px bg-white/10 lg:block" aria-hidden />
         {/* view settings: inline on wide screens, behind ⋯ on tablets in portrait and phones */}
         <div className="hidden items-center gap-1.5 lg:flex">{tools}</div>
-        <Popover label="Pengaturan tampilan" buttonClass="btn-icon lg:hidden data-[open]:bg-white/10" button={<DotsIcon className="size-5" />} panelClass="w-auto p-2">
+        <Popover label="Pengaturan tampilan" buttonClass="btn-icon lg:hidden data-[open]:bg-white/10" button={<DotsIcon className="size-5" />} panelClass="w-auto max-w-[calc(100vw-16px)] p-2">
           {() => (
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
