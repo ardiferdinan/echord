@@ -19,7 +19,7 @@ import type { Version } from "@/lib/db";
 type Full = Omit<Song, "versions"> & { versions?: Version[] };
 import { TransposeControl } from "./Controls";
 import { Mosaic } from "./shell/Mosaic";
-import { PlayIcon, TrashIcon } from "./icons";
+import { CheckCircleIcon, CloseIcon, PlayIcon, PlusIcon, SearchIcon, TrashIcon } from "./icons";
 
 /** The sections to play, in order; a medley is its songs one after another, each under a title row. */
 export function arranged(item: SetlistItem): Section[] {
@@ -158,7 +158,11 @@ export function SetlistEditor({ id }: { id: string }) {
         </SortableContext>
       </DndContext>
 
-      <AddSong onAdd={(song) => update((s) => ({ ...s, items: [...s.items, newItem(song)] }))} />
+      <AddSong
+        name={setlist.name}
+        have={new Set(setlist.items.flatMap((i) => [i.songId, ...(i.parts ?? []).map((p) => p.songId)]))}
+        onAdd={(song) => update((s) => ({ ...s, items: [...s.items, newItem(song)] }))}
+      />
     </div>
   );
 }
@@ -295,23 +299,28 @@ function SongCard({ item, n, onChange, onRemove, onMergeNext }: { item: SetlistI
   );
 }
 
-function AddSong({ onAdd }: { onAdd: (s: Song) => void }) {
+/**
+ * Adding songs, kept apart from the app's search bar: its own card, scoped to this setlist, and the results
+ * stay after adding so several songs from one search go in one after another.
+ */
+function AddSong({ name, have, onAdd }: { name: string; have: Set<number>; onAdd: (s: Song) => void }) {
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<Song[]>([]);
+  const [results, setResults] = useState<Song[] | null>(null); // null: still searching
   const [err, setErr] = useState("");
   const [choosing, setChoosing] = useState<{ id: number; song?: Full; vi: number } | null>(null); // a song with several sources
   useEffect(() => {
     if (!q.trim()) return;
     const t = setTimeout(async () => {
-      const res = await fetch(`/api/songs?q=${encodeURIComponent(q)}`);
-      const data = await res.json();
-      if (!res.ok) return setErr(data.error);
+      setResults(null);
+      const res = await fetch(`/api/songs?q=${encodeURIComponent(q)}`).catch(() => null);
+      const data = await res?.json().catch(() => null);
+      if (!res?.ok) return setErr(data?.error ?? "Gagal mencari lagu"), setResults([]);
       setErr("");
       setResults(data);
     }, 250);
     return () => clearTimeout(t);
   }, [q]);
-  const add = (s: Song) => (onAdd(s), setQ(""), setChoosing(null));
+  const add = (s: Song) => (onAdd(s), setChoosing(null));
   const choose = async (s: Song) => {
     setChoosing({ id: s.id, vi: 0 });
     const res = await fetch(`/api/songs/${encodeURIComponent(s.slug)}`);
@@ -321,41 +330,72 @@ function AddSong({ onAdd }: { onAdd: (s: Song) => void }) {
   };
 
   return (
-    <div className="mt-10 border-t border-line pt-6">
-      <h2 className="text-2xl font-bold tracking-[-0.02em]">Tambahkan lagu ke setlist</h2>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari judul atau penyanyi" aria-label="Cari lagu untuk ditambahkan" className="input mt-4 max-w-md rounded-md" />
+    <section aria-labelledby="add-song" className="mt-10 rounded-xl bg-white/[0.04] p-4 ring-1 ring-line sm:p-6">
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-black"><PlusIcon className="size-5" /></span>
+        <div className="min-w-0">
+          <h2 id="add-song" className="text-xl font-bold tracking-[-0.02em]">Tambah lagu</h2>
+          <p className="truncate text-sm text-muted">Masuk ke akhir <b className="font-semibold text-ink">{name}</b></p>
+        </div>
+      </div>
+      <div className="relative mt-4 max-w-xl">
+        <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && setQ("")}
+          placeholder="Judul atau penyanyi"
+          aria-label="Cari lagu untuk ditambahkan ke setlist ini"
+          enterKeyHint="search"
+          className="input rounded-lg bg-black/30 pl-11 pr-11"
+        />
+        {q && (
+          <button type="button" onClick={() => setQ("")} aria-label="Hapus pencarian" className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-ink">
+            <CloseIcon className="size-4" />
+          </button>
+        )}
+      </div>
       {err && <p className="mt-2 text-sm text-hot">{err}</p>}
-      {q.trim() && results.length > 0 && (
-        <ul className="mt-3">
-          {results.map((s) => (
-            <li key={s.id}>
-              <div className="flex flex-wrap items-center gap-3 rounded-md px-2 py-2 hover:bg-white/10">
-                <Mosaic covers={[s.artwork_url]} className="size-10" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{s.title}</span>
-                  <span className="block truncate text-sm text-muted">
-                    {s.artist}{s.original_key ? ` · ${s.original_key}` : ""}
-                    {s.version_count ? ` · ${s.version_count + 1} sumber` : ""}
-                  </span>
-                </span>
-                {choosing?.id === s.id ? (
-                  choosing.song ? (
-                    <span className="flex flex-wrap items-center gap-2">
-                      <SourceChips song={choosing.song} value={choosing.vi} onChange={(vi) => setChoosing({ ...choosing, vi })} />
-                      <button onClick={() => add(withVersion(choosing.song!, choosing.vi))} className="btn btn-primary h-8 px-4 sm:h-8">Tambah</button>
+      {q.trim() && results === null && <p className="mt-4 px-2 text-sm text-muted">Mencari…</p>}
+      {q.trim() && results?.length === 0 && !err && <p className="mt-4 px-2 text-sm text-muted">Tidak ada lagu untuk &ldquo;{q.trim()}&rdquo;.</p>}
+      {q.trim() && !!results?.length && (
+        <ul className="-mx-2 mt-3">
+          {results.map((s) => {
+            const added = have.has(s.id);
+            return (
+              <li key={s.id}>
+                <div className="flex flex-wrap items-center gap-3 rounded-md px-2 py-2 hover:bg-white/10">
+                  <Mosaic covers={[s.artwork_url]} className="size-10" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{s.title}</span>
+                    <span className="block truncate text-sm text-muted">
+                      {s.artist}{s.original_key ? ` · ${s.original_key}` : ""}
+                      {s.version_count ? ` · ${s.version_count + 1} sumber` : ""}
                     </span>
+                  </span>
+                  {choosing?.id === s.id ? (
+                    choosing.song ? (
+                      <span className="flex flex-wrap items-center gap-2">
+                        <SourceChips song={choosing.song} value={choosing.vi} onChange={(vi) => setChoosing({ ...choosing, vi })} />
+                        <button onClick={() => add(withVersion(choosing.song!, choosing.vi))} className="btn btn-primary h-8 px-4 sm:h-8">Tambah</button>
+                      </span>
+                    ) : (
+                      <span className="text-sm text-muted">Memuat sumber…</span>
+                    )
+                  ) : added ? (
+                    <button onClick={() => (s.version_count ? choose(s) : add(s))} title="Sudah ada di setlist. Klik untuk menambah lagi" className="btn h-8 gap-1.5 border-transparent px-3 text-accent sm:h-8">
+                      <CheckCircleIcon className="size-4" />Ada
+                    </button>
                   ) : (
-                    <span className="text-sm text-muted">Memuat sumber…</span>
-                  )
-                ) : (
-                  <button onClick={() => (s.version_count ? choose(s) : add(s))} className="btn h-8 px-4 sm:h-8">Tambah</button>
-                )}
-              </div>
-            </li>
-          ))}
+                    <button onClick={() => (s.version_count ? choose(s) : add(s))} className="btn h-8 gap-1.5 px-4 sm:h-8"><PlusIcon className="size-3.5" />Tambah</button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
-    </div>
+    </section>
   );
 }
 
