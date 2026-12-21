@@ -52,8 +52,10 @@ export async function requestReset(email: string) {
     }),
   });
   if (!res.ok) {
-    console.error("resend", res.status, await res.text().catch(() => ""));
-    throw new Error("Email gagal dikirim. Coba lagi nanti.");
+    // Resend's reason (unverified domain, bad sender…) says nothing about accounts, so show it to fix the setup
+    const why = ((await res.json().catch(() => ({}))) as { message?: string }).message;
+    console.error("resend", res.status, why);
+    throw new Error(`Email gagal dikirim${why ? `: ${why}` : ". Coba lagi nanti."}`);
   }
 }
 
