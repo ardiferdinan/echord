@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accidentals, capoKey, capoOptions, choice, diatonic, invertInterval, intervalBySemis, progression, up, chordDegrees, chordNotes, relativeMinor, rising, scaleNotes, semis, stepPattern } from "./theory";
+import { accidentals, bassMap, bassRoot, capoKey, capoOptions, choice, diatonic, invertInterval, intervalBySemis, progression, up, chordDegrees, chordNotes, relativeMinor, rising, scaleNotes, semis, stepPattern } from "./theory";
+import { guitarVoicings, voicingMidis } from "./voicing";
 
 test("major and minor scales follow their step patterns", () => {
   assert.deepEqual(scaleNotes("D"), ["D", "E", "F#", "G", "A", "B", "C#"]);
@@ -107,4 +108,29 @@ test("artist names match Deezer's", async () => {
   assert.equal(primaryArtist("Gloria Trio & Trio Yobel"), "Gloria Trio");
   assert.equal(primaryArtist("LOJ Worship X HSM Worship"), "LOJ Worship");
   assert.equal(primaryArtist("Planetshakers"), "Planetshakers");
+});
+
+test("bass: the root sits where bassists play it, and the map holds only chord tones", () => {
+  const at = (c: string) => { const p = bassRoot(c); return ["EADG"[p.string], p.fret, p.midi]; };
+  assert.deepEqual(at("E"), ["E", 0, 28]);
+  assert.deepEqual(at("G"), ["E", 3, 31]);
+  assert.deepEqual(at("C"), ["A", 3, 36]);
+  assert.deepEqual(at("F#m"), ["E", 2, 30]);
+  assert.deepEqual(at("Bb"), ["E", 6, 34]);
+  assert.deepEqual([...new Set(bassMap("Am").map((p) => p.note))].sort(), ["A", "C", "E"]);
+});
+
+test("every chord the lessons draw has a guitar shape made of its own notes", () => {
+  const chords = new Set([
+    ...["C", "D", "E", "F", "G", "A", "Bb"].flatMap((k) => diatonic(k)),
+    ...["A", "E", "B", "D", "G", "C"].flatMap((k) => diatonic(k, true)),
+    ...["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb"].flatMap((r) => ["", "m", "dim", "aug", "maj7", "7", "m7", "sus2", "sus4", "add9"].map((q) => r + q)),
+  ]);
+  for (const c of chords) {
+    const v = guitarVoicings(c)[0];
+    assert.ok(v, c);
+    const ok = new Set(chordNotes(c).map((n) => semis("C", n)));
+    assert.ok(voicingMidis(v).every((m) => ok.has(m % 12)), c);
+    assert.ok(bassRoot(c), c);
+  }
 });

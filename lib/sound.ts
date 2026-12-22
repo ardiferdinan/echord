@@ -11,13 +11,15 @@ function audio() {
 
 /**
  * Play MIDI notes together, or one after another with `gap` seconds between (a scale, an arpeggio).
+ * A gap under 0.1 is a strum: the notes ring together as one chord.
  * `hold` keeps each note sounding that many seconds (note lengths); otherwise it rings and fades.
  */
 export function playNotes(midis: number[], gap = 0, hold?: number) {
   const c = audio();
   if (!c || !midis.length) return;
   const t0 = c.currentTime + 0.02;
-  const level = 0.22 / Math.sqrt(gap ? 1 : midis.length);
+  const together = gap < 0.1;
+  const level = 0.22 / Math.sqrt(together ? midis.length : 1);
   midis.forEach((m, i) => {
     const t = t0 + i * gap;
     const osc = c.createOscillator();
@@ -26,7 +28,7 @@ export function playNotes(midis: number[], gap = 0, hold?: number) {
     osc.frequency.value = 440 * 2 ** ((m - 69) / 12);
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(level, t + 0.015);
-    const end = hold ? t + hold : t + (gap ? Math.max(0.6, gap * 2) : 1.6);
+    const end = hold ? t + hold : t + (together ? 1.6 : Math.max(0.6, gap * 2));
     if (hold) amp.gain.setValueAtTime(level * 0.8, end - 0.05);
     amp.gain.exponentialRampToValueAtTime(0.0008, end + (hold ? 0.08 : 0));
     osc.connect(amp).connect(c.destination);

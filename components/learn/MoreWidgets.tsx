@@ -10,6 +10,7 @@ import {
 } from "@/lib/theory";
 import { PianoDiagram } from "../Diagrams";
 import { PauseIcon, PlayIcon } from "../icons";
+import { InstrumentView, playChord, useInstrument } from "./Instruments";
 import { Chips, Keyboard, PlayButton } from "./Widgets";
 
 type W<T extends Widget["type"]> = Extract<Widget, { type: T }>;
@@ -207,13 +208,13 @@ function DiatonicWidget({ w }: { w: W<"diatonic"> }) {
   const [sel, setSel] = useState(0);
   const chords = diatonic(tonic, w.minor);
   const labels = w.minor ? MINOR_NUMERALS : w.labels === "number" ? NASHVILLE : MAJOR_NUMERALS;
-  const midis = chordMidis(chords[sel]);
+  const [inst, setInst] = useInstrument();
   return (
     <div className="space-y-4">
       <Chips items={w.minor ? ["A", "E", "B", "D", "G", "C"] : ["C", "G", "D", "A", "E", "F", "Bb"]} value={tonic} onPick={setTonic} label="Kunci" />
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-7" role="group" aria-label="Chord dalam kunci">
         {chords.map((c, i) => (
-          <button key={i} onClick={() => (setSel(i), strum(c))} aria-pressed={sel === i} className={`relative overflow-hidden rounded-lg p-2.5 text-left transition ${sel === i ? "bg-ink text-app" : "bg-white/10 hover:bg-white/15"}`}>
+          <button key={i} onClick={() => (setSel(i), playChord(c, inst))} aria-pressed={sel === i} className={`relative overflow-hidden rounded-lg p-2.5 text-left transition ${sel === i ? "bg-ink text-app" : "bg-white/10 hover:bg-white/15"}`}>
             <span className={`absolute inset-x-0 top-0 h-1 ${QUALITY(c)}`} />
             <span className={`block text-xs font-bold ${sel === i ? "text-app/60" : "text-muted"}`}>{labels[i]}</span>
             <span className="block text-xl font-black">{c}</span>
@@ -225,7 +226,7 @@ function DiatonicWidget({ w }: { w: W<"diatonic"> }) {
         <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#4dabf7]" /> minor</span>
         <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-white/30" /> diminished</span>
       </p>
-      <Keyboard on={midis} labels={Object.fromEntries(midis.map((m) => [m, CHROMATIC[m % 12]]))} />
+      <InstrumentView chord={chords[sel]} inst={inst} onPick={setInst} />
     </div>
   );
 }
@@ -234,13 +235,14 @@ function ProgressionWidget({ w }: { w: W<"progression"> }) {
   const [tonic, setTonic] = useState(w.tonic ?? "G");
   const [k, setK] = useState(0);
   const [now, setNow] = useState(-1);
+  const [inst, setInst] = useInstrument();
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const opt = w.options[k];
   const chords = opt.degrees.map((d) => diatonic(tonic)[d - 1]);
   const play = () => {
     timers.current.forEach(clearTimeout);
-    timers.current = chords.map((c, i) => setTimeout(() => (setNow(i), strum(c)), i * 1000));
+    timers.current = chords.map((c, i) => setTimeout(() => (setNow(i), playChord(c, inst)), i * 1000));
     timers.current.push(setTimeout(() => setNow(-1), chords.length * 1000 + 400));
   };
   const cur = chords[Math.max(0, now)];
@@ -248,10 +250,10 @@ function ProgressionWidget({ w }: { w: W<"progression"> }) {
     <div className="space-y-4">
       <Chips items={["C", "D", "E", "F", "G", "A", "Bb"]} value={tonic} onPick={setTonic} label="Kunci" />
       {w.options.length > 1 && <Chips items={w.options.map((o) => o.label)} value={opt.label} onPick={(l) => (setK(w.options.findIndex((o) => o.label === l)), setNow(-1))} label="Progresi" />}
-      <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${chords.length}, minmax(0, 1fr))` }}>
+      <ol className={`grid gap-2 ${chords.length > 5 ? "grid-cols-4" : ""}`} style={chords.length > 5 ? undefined : { gridTemplateColumns: `repeat(${chords.length}, minmax(0, 1fr))` }}>
         {chords.map((c, i) => (
           <li key={i}>
-            <button onClick={() => (setNow(i), strum(c))} className={`w-full rounded-lg p-3 text-left transition ${now === i ? "scale-[1.04] bg-brand text-on-brand" : "bg-white/10 hover:bg-white/15"}`}>
+            <button onClick={() => (setNow(i), playChord(c, inst))} className={`w-full rounded-lg p-3 text-left transition ${now === i ? "scale-[1.04] bg-brand text-on-brand" : "bg-white/10 hover:bg-white/15"}`}>
               <span className={`block text-xs font-bold ${now === i ? "text-on-brand/70" : "text-muted"}`}>{NASHVILLE[opt.degrees[i] - 1]}</span>
               <span className="block text-2xl font-black">{c}</span>
             </button>
@@ -259,7 +261,7 @@ function ProgressionWidget({ w }: { w: W<"progression"> }) {
         ))}
       </ol>
       {opt.note && <p className="text-sm text-muted">{opt.note}</p>}
-      <Keyboard on={chordMidis(cur)} labels={Object.fromEntries(chordMidis(cur).map((m) => [m, CHROMATIC[m % 12]]))} />
+      <InstrumentView chord={cur} inst={inst} onPick={setInst} />
       <PlayButton onClick={play} label="Putar progresi" />
     </div>
   );

@@ -180,6 +180,9 @@ export function guitarVoicings(chord: string): GuitarVoicing[] {
 const midiOf = (v: GuitarVoicing, s: number) =>
   v.frets[s] < 0 ? null : STRING_MIDI[s] + (v.frets[s] === 0 ? 0 : v.frets[s] + v.baseFret - 1);
 
+/** The MIDI notes a shape sounds, low string first. */
+export const voicingMidis = (v: GuitarVoicing) => v.frets.map((_, s) => midiOf(v, s)).filter((m): m is number => m !== null);
+
 /** Sounding note per string (pitch class, "" for muted), from the fret positions. */
 export const voicingNotes = (v: GuitarVoicing) =>
   v.frets.map((_, s) => {

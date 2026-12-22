@@ -563,6 +563,9 @@ const COMMON = [
   { label: "2m 5 1", degrees: [2, 5, 1], note: "Progresi utama jazz, sering muncul di akhir bagian lagu." },
 ];
 
+const ROYAL_ROAD = { label: "4 5 3m 6m", degrees: [4, 5, 3, 6], note: "Tegang di 5, lalu mendarat di 3m dan 6m, bukan di 1." };
+const CANON = { label: "1 5 6m 3m 4 1 4 5", degrees: [1, 5, 6, 3, 4, 1, 4, 5], note: "Chord terakhir (5) menarik kembali ke 1, jadi polanya bisa diulang terus." };
+
 export const progressions: Unit = {
   id: "progressions",
   title: "Progressions",
@@ -600,6 +603,35 @@ export const progressions: Unit = {
           choice("Progresi 1 5 6m 4 di kunci C?", "C – G – Am – F", ["C – F – G – Am", "C – Am – F – G", "C – G – F – Am"]),
           choice("Progresi utama jazz?", "2m 5 1", ["1 4 5", "1 5 6m 4", "6m 4 1 5"]),
         ]),
+    },
+    {
+      id: "famous-progressions",
+      title: "Famous Progressions",
+      blurb: "Royal Road dan Canon in D.",
+      steps: [
+        {
+          title: "Royal Road: 4 5 3m 6m",
+          songs: { label: "Lagu dengan Royal Road (4 5 3m 6m)", progression: [4, 5, 3, 6] },
+          body: ["**Royal Road** (ōdō shinkō, \"jalan raja\") ada di sangat banyak lagu J-pop dan anime. Di kunci C: **F – G – Em – Am**.", "Progresi ini mulai dari 4, bukan dari 1. Setelah 5 kita menunggu 1, tapi yang datang 3m lalu 6m, jadi rasanya haru dan terus ingin lanjut."],
+          widget: { type: "progression", tonic: "C", options: [ROYAL_ROAD] },
+        },
+        {
+          title: "Canon in D: 1 5 6m 3m 4 1 4 5",
+          songs: { label: "Lagu dengan pola Canon", progression: CANON.degrees },
+          body: ["Delapan chord dari **Canon in D** karya Pachelbel: **D – A – Bm – F#m – G – D – G – A**. Lebih dari 300 tahun kemudian, polanya masih dipakai di lagu pop dan rohani.", "Coba juga dengan slash chord: **D – A/C# – Bm – F#m/A – G – D/F# – G – A**. Bass-nya turun selangkah demi selangkah (D C# B A G F#), lalu naik lagi ke A."],
+          widget: { type: "progression", tonic: "D", options: [CANON] },
+        },
+      ],
+      quiz: () => {
+        const k = pick(["C", "D", "G", "A"]);
+        const line = (degrees: number[], key = k) => progression(key, degrees).join(" – ");
+        return shuffle([
+          choice(`Royal Road di kunci ${k}?`, line(ROYAL_ROAD.degrees), [line([4, 5, 1, 6]), line([1, 5, 6, 4]), line([6, 4, 1, 5])]),
+          choice("Royal Road dimulai dari chord…", "4", ["1", "5", "6m"]),
+          choice(`Empat chord pertama Canon di kunci ${k}?`, line([1, 5, 6, 3]), [line([1, 5, 6, 4]), line([1, 6, 4, 5]), line([4, 5, 3, 6])]),
+          choice("Pada D – A/C# – Bm – F#m/A, bass-nya bergerak…", "Turun selangkah demi selangkah", ["Tetap di D", "Naik selangkah demi selangkah", "Melompat naik satu oktaf"]),
+        ]);
+      },
     },
     {
       id: "cadences",

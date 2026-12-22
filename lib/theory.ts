@@ -100,6 +100,22 @@ export const diatonic = (tonic: string, minor = false) =>
 /** Chords for scale degrees (1–7) in a major key: [1,5,6,4] in G -> G D Em C. */
 export const progression = (tonic: string, degrees: number[]) => degrees.map((d) => diatonic(tonic)[d - 1]);
 
+// ---------- bass ----------
+export const BASS_OPEN = [28, 33, 38, 43]; // E A D G
+export const BASS_FRETS = 7;
+export type BassNote = { string: number; fret: number; midi: number; note: string; tone: number };
+/** Every chord tone on a 4-string bass up to fret 7, lowest string first. tone 0 is the root. */
+export function bassMap(chord: string): BassNote[] {
+  const notes = chordNotes(chord);
+  return BASS_OPEN.flatMap((open, string) =>
+    Array.from({ length: BASS_FRETS + 1 }, (_, fret) => {
+      const tone = notes.findIndex((n) => Note.chroma(n) === (open + fret) % 12);
+      return { string, fret, midi: open + fret, note: notes[tone], tone };
+    }).filter((p) => p.tone >= 0));
+}
+/** Where a bassist plays the chord: its lowest root. */
+export const bassRoot = (chord: string) => bassMap(chord).find((p) => p.tone === 0)!;
+
 // ---------- capo ----------
 /** Key you hear when playing `shape` chords with a capo on fret `capo`. */
 export const capoKey = (shape: string, capo: number) => up(shape, capo);

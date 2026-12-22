@@ -7,6 +7,7 @@ import { playNotes } from "@/lib/sound";
 import { CHROMATIC, CIRCLE, accidentals, chordDegrees, chordNotes, relativeMinor, rising, scaleNotes, semis, stepPattern } from "@/lib/theory";
 import { PlayIcon } from "../icons";
 import { AnatomyWidget } from "./Anatomy";
+import { InstrumentView, chordMidis, playChord, useInstrument } from "./Instruments";
 import { MoreWidgetView } from "./MoreWidgets";
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -202,7 +203,7 @@ function BuilderWidget({ w }: { w: Extract<Widget, { type: "builder" }> }) {
   const [q, setQ] = useState(w.qualities[0]);
   const name = root + q;
   const notes = chordNotes(name);
-  const midis = rising(notes);
+  const [inst, setInst] = useInstrument();
   const deg = chordDegrees(name);
   const [now, play] = usePlayback();
   return (
@@ -213,7 +214,7 @@ function BuilderWidget({ w }: { w: Extract<Widget, { type: "builder" }> }) {
         <span className="text-5xl font-black tracking-tight text-ink sm:text-6xl">{name}</span>
         <span className="pb-2 text-sm text-muted">{notes.join(" · ")}</span>
       </div>
-      <Keyboard on={midis} active={now} labels={Object.fromEntries(midis.map((m, i) => [m, deg[i]]))} />
+      <InstrumentView chord={name} inst={inst} onPick={setInst} active={now} labels={deg} />
       <p className="flex flex-wrap items-center gap-1 text-sm font-bold" aria-label="Jarak antar nada (half step)">
         {notes.map((x, i) => (
           <span key={x} className="flex items-center gap-1">
@@ -223,8 +224,8 @@ function BuilderWidget({ w }: { w: Extract<Widget, { type: "builder" }> }) {
         ))}
       </p>
       <div className="flex flex-wrap gap-2">
-        <PlayButton onClick={() => playNotes(midis)} label="Bunyikan chord" />
-        <button onClick={() => play(midis, 0.22)} className="h-11 rounded-full bg-white/10 px-5 text-sm font-bold hover:bg-white/20">Satu per satu</button>
+        <PlayButton onClick={() => (inst === "piano" ? playNotes(chordMidis(name, inst)) : playChord(name, inst))} label={inst === "bass" ? "Bunyikan akar" : "Bunyikan chord"} />
+        <button onClick={() => play(chordMidis(name, inst), inst === "piano" ? 0.22 : 0.3)} className="h-11 rounded-full bg-white/10 px-5 text-sm font-bold hover:bg-white/20">Satu per satu</button>
       </div>
     </div>
   );
