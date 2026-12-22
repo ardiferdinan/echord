@@ -20,10 +20,11 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
         <aside className="hidden min-h-0 lg:flex lg:flex-col">
           <Sidebar />
         </aside>
-        <main id="content" className="min-h-0 overflow-y-auto overscroll-contain bg-panel lg:rounded-lg" data-scroll>
+        <main id="content" className="min-h-0 overflow-y-auto overscroll-contain bg-panel has-[[data-fill]]:flex has-[[data-fill]]:flex-col lg:rounded-lg [&>*]:shrink-0" data-scroll>
           <TopBar />
           <ViewTransition default="page">
-            <div className="px-4 pb-12 sm:px-6">{children}</div>
+            {/* a page marked data-fill reaches the bottom of the panel, so its own footer bar can sit there */}
+            <div className="px-4 pb-12 has-[[data-fill]]:flex has-[[data-fill]]:grow has-[[data-fill]]:flex-col has-[[data-fill]]:pb-0 sm:px-6">{children}</div>
           </ViewTransition>
         </main>
         <div className="shell-bottom bg-black px-2 pt-1 lg:col-span-2 lg:p-0">

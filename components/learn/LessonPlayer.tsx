@@ -169,7 +169,7 @@ export function LessonPlayer({ unitId, lessonId, examples }: { unitId: string; l
   }
 
   return (
-    <div ref={top} className="scroll-mt-20">
+    <div ref={top} data-fill={finished ? undefined : ""} className="flex grow scroll-mt-20 flex-col">
       <header className="flex items-center gap-3">
         <Link href="/learn" aria-label="Tutup pelajaran" className="btn-icon shrink-0"><CloseIcon className="size-5" /></Link>
         <div className="flex flex-1 gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.round(at)} aria-label="Progres pelajaran">
@@ -190,7 +190,7 @@ export function LessonPlayer({ unitId, lessonId, examples }: { unitId: string; l
       </div>
 
       <section
-        className="mt-8 min-h-[50vh] pb-28"
+        className="mt-8 grow pb-6"
         onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
         onTouchEnd={(e) => {
           const t = touch.current;
@@ -204,7 +204,7 @@ export function LessonPlayer({ unitId, lessonId, examples }: { unitId: string; l
       </section>
 
       {!finished && (
-        <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t border-white/10 bg-panel/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t border-white/10 bg-panel/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:rounded-b-lg">
           {quiz ? <span className="text-sm text-muted">Skor {score}</span> : (
             <button onClick={back} disabled={step === 0} className="h-12 rounded-full px-5 font-bold text-muted transition hover:text-ink disabled:opacity-0">Kembali</button>
           )}
@@ -250,13 +250,16 @@ function Burst() {
 
 function ExamplesHead({ q }: { q: SongQuery }) {
   return (
-    <h3 className="mb-3 mt-8 flex items-baseline gap-2 text-lg font-bold">
-      Contoh lagu di Echord <span className="text-sm font-normal text-muted">· {q.label}</span>
+    <h3 className="mb-3 mt-8 text-lg font-bold sm:flex sm:items-baseline sm:gap-2">
+      Contoh lagu di Echord <span className="block text-sm font-normal text-muted"><span className="max-sm:hidden">· </span>{q.label}</span>
     </h3>
   );
 }
 
-const ROW = "-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 [scrollbar-width:none]";
+// stays inside the page margins; -mx-1.5 cancels the cards' own padding so covers line up with the heading
+const ROW = "-mx-1.5 flex snap-x gap-3 overflow-x-auto pb-2 [scrollbar-width:none]";
+// from sm up the cards share the row, so eight fit a desktop panel without a cut-off one
+const CARD = "w-36 shrink-0 sm:w-auto sm:min-w-36 sm:max-w-40 sm:flex-1";
 
 function ExamplesSkeleton({ q }: { q: SongQuery }) {
   return (
@@ -264,7 +267,7 @@ function ExamplesSkeleton({ q }: { q: SongQuery }) {
       <ExamplesHead q={q} />
       <div className={ROW}>
         {Array.from({ length: 4 }, (_, i) => (
-          <span key={i} className="w-36 shrink-0 sm:w-40">
+          <span key={i} className={`${CARD} p-1.5`}>
             <span className="block aspect-square animate-pulse rounded-md bg-white/10" />
             <span className="mt-2 block h-4 w-4/5 animate-pulse rounded bg-white/10" />
           </span>
@@ -283,7 +286,7 @@ function Examples({ q, songs, step }: { q: SongQuery; songs: Promise<SongCard[][
       <ExamplesHead q={q} />
       <ul className={ROW}>
         {list.map((x) => (
-          <li key={x.id} className="w-36 shrink-0 snap-start sm:w-40">
+          <li key={x.id} className={`${CARD} snap-start`}>
             <Link href={`/songs/${x.slug}`} className="group block rounded-lg p-1.5 transition hover:bg-card-hover">
               <span className="relative block">
                 <Cover s={x} className="aspect-square w-full rounded-md text-3xl shadow-lg shadow-black/40" sizes="160px" />
