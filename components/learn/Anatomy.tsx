@@ -4,79 +4,10 @@
 import { useState, type ReactNode } from "react";
 import { INSTRUMENTS, bassStrings, type InstrumentId, type Part } from "@/lib/anatomy";
 import { playDrum, playNotes } from "@/lib/sound";
+import { Drums, Keys } from "./DrumsKeys";
 import { Acoustic, Bass, Electric } from "./Guitars";
 
 const BASS_MIDI: Record<string, number> = { B: 23, E: 28, A: 33, D: 38, G: 43 };
-const r1 = (n: number) => Math.round(n * 10) / 10;
-
-function Drums({ onHit }: { onHit: (p: Part) => void }) {
-  const parts = INSTRUMENTS.drums.parts;
-  const hit = (id: string) => ({ onClick: () => onHit(parts.find((p) => p.id === id)!), className: "cursor-pointer" });
-  const shell = (x: number, y: number, rx: number, ry: number, h: number, color: string) => (
-    <>
-      <rect x={x - rx} y={y} width={rx * 2} height={h} fill={color} />
-      <ellipse cx={x} cy={y + h} rx={rx} ry={ry} fill={color} />
-      <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="#ece7dc" stroke="#999" strokeWidth={2} />
-    </>
-  );
-  return (
-    <>
-      <g stroke="#888" strokeWidth={3}>
-        <line x1={175} y1={80} x2={175} y2={290} />
-        <line x1={470} y1={100} x2={470} y2={290} />
-        <line x1={85} y1={156} x2={85} y2={286} />
-        <line x1={150} y1={236} x2={135} y2={290} /><line x1={190} y1={236} x2={205} y2={290} />
-        <line x1={415} y1={262} x2={410} y2={292} /><line x1={495} y1={262} x2={500} y2={292} />
-      </g>
-      <rect x={66} y={282} width={38} height={8} rx={3} fill="#666" />
-      <g {...hit("kick")}>
-        <circle cx={300} cy={222} r={72} fill="#7a1f2b" />
-        <circle cx={300} cy={222} r={62} fill="#1b1b1b" stroke="#c9c9c9" strokeWidth={3} />
-        <circle cx={300} cy={222} r={24} fill="none" stroke="#7a1f2b" strokeWidth={4} />
-      </g>
-      <g {...hit("tom")}>{shell(255, 128, 34, 10, 38, "#7a1f2b")}</g>
-      <g {...hit("tom")}>{shell(345, 128, 34, 10, 38, "#7a1f2b")}</g>
-      <g {...hit("snare")}>{shell(170, 205, 48, 12, 30, "#c9c9c9")}</g>
-      <g {...hit("floor")}>{shell(455, 200, 52, 13, 60, "#7a1f2b")}</g>
-      <g {...hit("hihat")} fill="#d8b24a" stroke="#8a6a1c">
-        <ellipse cx={85} cy={154} rx={45} ry={6} />
-        <ellipse cx={85} cy={146} rx={45} ry={6} />
-      </g>
-      <ellipse {...hit("crash")} cx={175} cy={70} rx={62} ry={9} fill="#d8b24a" stroke="#8a6a1c" transform="rotate(-10 175 70)" />
-      <ellipse {...hit("ride")} cx={470} cy={92} rx={70} ry={10} fill="#d8b24a" stroke="#8a6a1c" transform="rotate(8 470 92)" />
-    </>
-  );
-}
-
-function Keys() {
-  const x0 = 80, kw = 500 / 22;
-  const whites = Array.from({ length: 22 }, (_, i) => i);
-  const blackAfter = [0, 1, 3, 4, 5];
-  return (
-    <>
-      <rect x={10} y={40} width={580} height={152} rx={14} fill="#222" stroke="#3a3a3a" />
-      <rect x={250} y={55} width={100} height={28} rx={4} fill="#123d2a" stroke="#1ed760" strokeOpacity={0.5} />
-      <text x={300} y={74} textAnchor="middle" fontSize={11} fontWeight={700} fill="#1ed760">WARM PAD</text>
-      {[390, 410, 430, 450, 470].map((x) => <circle key={x} cx={x} cy={70} r={7} fill="#111" stroke="#666" />)}
-      {[100, 125, 150, 175].map((x) => <rect key={x} x={x} y={60} width={16} height={8} rx={2} fill="#444" />)}
-      {[30, 52].map((x) => (
-        <g key={x}>
-          <rect x={x} y={110} width={14} height={70} rx={4} fill="#111" />
-          <rect x={x + 2} y={138} width={10} height={14} rx={2} fill="#555" />
-        </g>
-      ))}
-      {whites.map((i) => (
-        <rect key={i} x={r1(x0 + i * kw)} y={104} width={r1(kw - 1)} height={82} rx={2} fill={i === 7 ? "#d6f5e1" : "#f2f2f2"} />
-      ))}
-      {whites.slice(0, 21).filter((i) => blackAfter.includes(i % 7)).map((i) => (
-        <rect key={i} x={r1(x0 + (i + 1) * kw - kw * 0.3)} y={104} width={r1(kw * 0.6)} height={50} rx={2} fill="#111" />
-      ))}
-      <path d={`M${x0 + 1} 100 v-5 h${r1(kw * 7 - 2)} v5`} fill="none" stroke="#1ed760" strokeWidth={2} />
-      <path d="M470 192 C500 200 510 214 520 214" fill="none" stroke="#555" strokeWidth={2} />
-      <rect x={520} y={204} width={52} height={22} rx={6} fill="#333" stroke="#555" />
-    </>
-  );
-}
 
 function Drawing({ id, bass, onHit }: { id: InstrumentId; bass: 4 | 5; onHit: (p: Part) => void }) {
   switch (id) {

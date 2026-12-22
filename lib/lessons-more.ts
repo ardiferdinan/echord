@@ -110,7 +110,7 @@ export const instruments: Unit = {
     anatomyLesson("drums", "Drum Kit", "Kick, snare, hi-hat, tom dan simbal, lalu beat pertamamu.", [
       {
         title: "Kenali drum set",
-        body: ["Ketuk drum dan simbal di gambar untuk mendengar bunyinya."],
+        body: ["Ketuk drum dan simbal di gambar untuk mendengar bunyinya. Gambarnya dilihat dari kursi drummer: hi-hat di kiri, floor tom di kanan."],
         widget: { type: "anatomy", instrument: "drums", focus: "kick" },
       },
       {

@@ -33,7 +33,7 @@ function Grain({ clip, x0, x1, y0, y1, gap, color, opacity }: { clip: string; x0
   );
 }
 
-function Metal({ id }: { id: string }) {
+export function Metal({ id }: { id: string }) {
   return <linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#fbfbfb" /><stop offset="0.45" stopColor="#b9bdc2" /><stop offset="0.6" stopColor="#8b9096" /><stop offset="1" stopColor="#dfe2e5" /></linearGradient>;
 }
 
