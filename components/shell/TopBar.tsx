@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { logout } from "@/app/login/actions";
 import { forgetMe, useMe } from "@/lib/me";
 import { clearLocalSetlists, pushSetlists } from "../SetlistSync";
 import { clearLocalLearn, pushLearn } from "../LearnSync";
@@ -45,7 +44,9 @@ function AccountMenu() {
     clearLocalSetlists();
     clearLocalLearn();
     forgetMe();
-    await logout();
+    await fetch("/api/logout", { method: "POST" }).catch(() => {});
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    location.assign("/login"); // full load: no stale client state, works even from a tab older than the deploy
   };
   return (
     <div className="ml-auto">

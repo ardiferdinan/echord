@@ -54,11 +54,6 @@ async function signIn(form: FormData): Promise<string | { next: string }> {
   return { next: next.startsWith("/") && !next.startsWith("//") ? next : "/" };
 }
 
-export async function logout() {
-  (await cookies()).delete(SESSION);
-  redirect("/login");
-}
-
 type Note = { ok?: string; error?: string; email?: string } | null;
 
 export async function forgotPassword(_: Note, form: FormData): Promise<Note> {
