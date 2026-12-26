@@ -179,9 +179,12 @@ body {
 .range:disabled { cursor: default; opacity: 0.5; }
 
 /* ---------- print: setlist sheets (app/(stage)/setlists/[id]/print) ---------- */
-.print-page { width: 210mm; height: 297mm; padding: 12mm; }
+.print-page { width: 210mm; height: 297mm; padding: 12mm; margin: 0.75rem auto 0; }
+@media screen and (max-width: 793px) {
+  .print-page { transform: scale(var(--sheet-scale)); transform-origin: 0 0; margin: 0.75rem calc(210mm * (var(--sheet-scale) - 1)) calc(297mm * (var(--sheet-scale) - 1)) 0; }
+}
 .print-body { column-gap: 8mm; column-fill: auto; column-rule: 1px solid #ddd; }
-.print-page .chord-sheet { color: #111 !important; --sheet-chord: #0b6b30 !important; }
+.print-page .chord-sheet { color: var(--sheet-lyric-light) !important; --sheet-chord: var(--sheet-chord-light) !important; } /* the colors picked for white pages, shared with the stage */
 .flow .chord-sheet section { margin-bottom: 0.85em; break-inside: auto; }
 /* fitted sheets (print, stage "show all"): a part may continue in the next column, but a line never splits and a part tag stays with its first line */
 .flow .chord-sheet section > div { break-inside: avoid; }
