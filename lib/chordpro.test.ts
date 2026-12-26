@@ -377,3 +377,11 @@ test("import: untagged lines before the first tag are a verse when sung, an intr
   assert.deepEqual(labels("C        F\nTuhan, kudatang\n\nRefrain:\nF     G\nMurnikanku"), ["Verse", "Refrain"]);
   assert.deepEqual(labels("C  F  G\n\nReff\nF     G\nMurnikanku"), ["Intro", "Reff"]);
 });
+
+test("import: other chord spellings, a moving bass, glued chords and underscores for spaces", () => {
+  const names = (row: string) => parseSections(importText(`${row}\nTuhan kudatang ke hadiratMu memuji`).content)[0].lines[0].chords.map((c) => c.name);
+  assert.deepEqual(names("F#o  Go7/C#  BbMaj7  Cma7  E/A♭ Dm"), ["F#dim", "Gdim7/C#", "Bbmaj7", "Cmaj7", "E/Ab", "Dm"]);
+  assert.deepEqual(names("Am   /G   D/F#  /E"), ["Am", "Am/G", "D/F#", "D/E"]);
+  assert.deepEqual(names("F  EmAm  G/FC/E D-Bm C-D-E"), ["F", "Em", "Am", "G/F", "C/E", "D", "Bm", "C", "D", "E"]);
+  assert.deepEqual(names("__D____F#m__G"), ["D", "F#m", "G"]);
+});

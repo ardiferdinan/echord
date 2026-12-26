@@ -11,7 +11,7 @@ import { importText } from "../lib/chordpro";
 import { importedUrls, insertSong, songKeys } from "../lib/db";
 import { artistMatches, norm, similar } from "../lib/enrich";
 
-type Row = { url: string; error?: string; title: string; artist: string; key: string; bpm: number | null; lang?: string; text: string };
+type Row = { url: string; error?: string; title: string; artist: string; key: string; bpm: number | null; lang?: string; text: string; versionOf?: null }; // versionOf null: same title as a song we have, but another song
 const argv = process.argv.slice(2);
 const opt = (name: string) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
 const save = argv.includes("--save");
@@ -44,7 +44,7 @@ if (jsonl) {
     seen.add(r.url);
     const m = match(r);
     if (m && (m.id < 0 || m.host === new URL(r.url).host)) return (skipped++, false);
-    if (m) versionOf.set(r.url, m.id);
+    if (m && r.versionOf !== null) versionOf.set(r.url, m.id);
     else have.push({ id: -1, title: r.title, artist: r.artist, host: new URL(r.url).host }); // new this run
     return true;
   });
@@ -69,11 +69,12 @@ for await (const line of rows) {
     if (r.error) throw new Error(r.error);
     const { content, key } = importText(r.text);
     if (!content.trim()) throw new Error("isi kosong setelah konversi");
+    if (jsonl && !/\[[A-G]/.test(content)) throw new Error("tanpa chord, dilewati");
     if (!save) {
       console.log(`\n# ${versionOf.has(r.url) ? "[versi] " : "[baru] "}${r.title} — ${r.artist} · key ${r.key || key}\n${content}`);
     } else {
       const of = versionOf.get(r.url);
-      const slug = await insertSong({ title: r.title, artist: r.artist || null, original_key: r.key || key, bpm: r.bpm, content, status: of ? "version" : "published", source_url: r.url, version_of: of ?? null });
+      const slug = await insertSong({ title: r.title, artist: r.artist && norm(r.artist) ? r.artist : null, original_key: r.key || key, bpm: r.bpm, content, status: of ? "version" : "published", source_url: r.url, version_of: of ?? null });
       console.log(`[${n}/${total}] ✓ ${r.title} → ${of ? `versi dari lagu #${of}` : `/songs/${slug}`}`);
     }
     ok++;

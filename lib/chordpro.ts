@@ -215,6 +215,8 @@ const CHORD_LINE_NOISE = /^(\||\/|[-–—]+|x\d+|\d+x|\(|\)|\.+|•;?|%|:|;)$/i
 function chordWord(raw: string) {
   let t = raw.replace(/^:+/, "").replace(/[.\/•,;:]+$/, ""); // repeat signs "||: G" / "D:||" and "A:"
   if (!t.includes("(") || t.startsWith("(")) t = t.replace(/^\(+|\)+$/g, ""); // "(Am", "G)", "(Am)"
+  // other spellings: "F#o" = F#dim, "BbMaj7", "Cma7", "E/A♭"
+  t = t.replace(/♭/g, "b").replace(/♯/g, "#").replace(/^([A-G][#b]?)o(?=7?(\/|$))/, "$1dim").replace(/(?<=[A-G#bm])(maj?|dim)(?=\d|\/|$)/i, (m) => (/^d/i.test(m) ? "dim" : "maj"));
   if (isChord(t)) return t;
   const alt = t.match(/^(.+?)\(([^)]+)\)$/); // E(C#m): play E (C#m is the alternative)
   return alt && isChord(alt[1]) && isChord(alt[2]) ? alt[1] : null;
@@ -241,6 +243,20 @@ function chordTokensRaw(line: string) {
         }
         continue;
       }
+      const last = out.at(-1);
+      if (!name && last && /^\/[A-G][#b]?$/.test(part)) {
+        out.push({ at: start, name: last.name.replace(/\/.*$/, "") + part }); // "Am  /G": the same chord over a moving bass
+        continue;
+      }
+      if (!name) {
+        // "EmAm", "G/FC/E": two chords typed without a space ("FF" is a riff, not two chords)
+        const head = (i: number) => chordWord(part.slice(0, i).replace(/[-(]+$/, ""));
+        const cut = [...part].findIndex((c, i) => i > 1 && /[A-G]/.test(c) && head(i) && chordWord(part.slice(i)) && head(i) !== chordWord(part.slice(i)));
+        if (cut > 0) {
+          out.push({ at: start, name: head(cut)! }, { at: start + cut, name: chordWord(part.slice(cut))! });
+          continue;
+        }
+      }
       if (!name) return null;
       out.push({ at: start + (part.length - part.replace(/^\(+/, "").length), name });
     }
@@ -266,7 +282,8 @@ export function importText(raw: string): Imported {
     const m = l.match(REPEAT);
     return m && m.index! > 0 && chordTokensRaw(l.slice(0, m.index)) ? Number(m[1] ?? m[2]) : undefined;
   };
-  const lines = raw.replace(/\r/g, "").replace(/\t/g, "    ").split("\n");
+  const lines = raw.replace(/[\r\u200b\ufeff]/g, "").replace(/\t/g, "    ").split("\n")
+    .map((l) => (l.includes("_") && chordTokens(l.replace(/_/g, " ")) ? l.replace(/_/g, " ") : l)); // "__D____F#m__"
   let title: string | undefined, artist: string | undefined;
 
   // Already ChordPro? keep it.
