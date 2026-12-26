@@ -52,3 +52,5 @@ skills-lock.json
 /scripts/psalmnote-state.json
 /scripts/psalmnote.jsonl
 scripts/kppk.jsonl
+scripts/suaranafiri.jsonl
+scripts/__pycache__/

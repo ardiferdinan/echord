@@ -52,13 +52,16 @@ def suaranafiri(page):
     if not pre:
         return None
     html = re.sub(r"<br\s*/?>", "\n", re.sub(r"\r?\n", "", str(pre.html_content)), flags=re.I)
+    chords = next((i for i, l in enumerate(re.sub(r"^\s*<pre[^>]*>", "", html).lstrip().split("\n")) if 'class="chords"' in l), 1)
     lines = [l.rstrip() for l in unescape(re.sub(r"<[^>]+>", "", html)).replace("\u00a0", " ").strip().split("\n")]
-    at = next((i for i, l in enumerate(lines[:8]) if re.match(r"^\s*Key\s*:", l, re.I)), None)
-    if at is None:
-        return None
-    head = [l.strip() for l in lines[:at] if l.strip()]
-    key = re.sub(r"^\s*Key\s*:\s*", "", lines[at], flags=re.I).strip()
-    return {"title": head[0] if head else "", "artist": ", ".join(head[1:]), "key": key, "bpm": None, "text": "\n".join(lines[at + 1 :]).strip("\n")}
+    # "Key: C", "Key do=c", "Do = G"; without such a line the head ends at the first blank line, part tag or chords
+    pat = re.compile(r"^\s*(?:Key\b[\s:=]*(?:do\s*=\s*)?|(?:Do|Kunci|Nada dasar)\s*[:=]\s*)([A-G][#b]?m?)\b.*$", re.I)
+    at = next((i for i, l in enumerate(lines[:8]) if pat.match(l)), None)
+    end = at if at is not None else next((i for i, l in enumerate(lines[:4]) if i and (i >= chords or not l.strip() or re.match(r"\s*\W?(intro|verse|bait|reff?|chorus)", l, re.I))), 1)
+    head = [l.strip() for l in lines[:end] if l.strip()]
+    key = pat.match(lines[at]).group(1) if at is not None else page.css("#key option[selected]::text").get() or ""
+    key = key[:1].upper() + key[1:]
+    return {"title": head[0] if head else "", "artist": ", ".join(head[1:]), "key": key, "bpm": None, "text": "\n".join(lines[end + (at is not None) :]).strip("\n")}
 
 
 PARSERS = {"jrchord.com": jrchord, "bukupujian2.blogspot.com": bukupujian, "suaranafiri.giii-japan.org": suaranafiri}
