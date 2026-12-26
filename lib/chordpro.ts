@@ -77,6 +77,16 @@ export function typeOfLabel(label: string): SectionType {
   return "part";
 }
 
+/** The parts offered when adding one to a song. */
+export const PART_KINDS = ["Intro", "Verse", "Pre-Chorus", "Chorus", "Bridge", "Interlude", "Outro"] as const;
+/** Name for a new part: numbered on from the song's own ("Verse 1", "Verse 2" -> "Verse 3"), a chorus called what this song calls it (Reff). */
+export function newPartLabel(kind: (typeof PART_KINDS)[number], sections: { label: string }[]) {
+  const labels = sections.map((s) => s.label.trim());
+  const name = (kind === "Chorus" && labels.map((l) => l.match(/^(chorus|reff?|refrain)\b/i)?.[1]).find(Boolean)) || kind;
+  const used = labels.flatMap((l) => (l.toLowerCase().startsWith(name.toLowerCase()) ? [Number(l.slice(name.length).match(/^\s*(\d+)/)?.[1] ?? 1)] : []));
+  return used.length ? `${name} ${Math.max(...used) + 1}` : name;
+}
+
 function prettyLabel(word: string, num: string) {
   const w = word.toLowerCase().replace(/\.$/, "");
   const name =

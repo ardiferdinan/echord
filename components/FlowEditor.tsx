@@ -3,10 +3,10 @@ import { Fragment, useId, useMemo, useState } from "react";
 import { DndContext, closestCenter, type DragEndEvent, PointerSensor, KeyboardSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { diatonic, fillVerseChords, flowCollapsed, flowId, fromChordRow, lineSlots, parseSections, serialize, toChordRow, transposeChord, transposeKey, transposeSections, typeOfLabel, uniqueChords, type Line, type Section } from "@/lib/chordpro";
+import { diatonic, fillVerseChords, flowCollapsed, flowId, fromChordRow, lineSlots, newPartLabel, PART_KINDS, parseSections, serialize, toChordRow, transposeChord, transposeKey, transposeSections, typeOfLabel, uniqueChords, type Line, type Section } from "@/lib/chordpro";
 import type { SetlistItem } from "@/lib/storage";
 import { SectionLabel, useSheetColors } from "./ChordSheet";
-import { ChevronIcon, CopyIcon, DotsIcon, PencilIcon } from "./icons";
+import { ChevronIcon, CopyIcon, DotsIcon, PencilIcon, PlusIcon } from "./icons";
 import { Popover, menuItem } from "./Popover";
 
 type Group = { id: string; count: number; start: number; collapsed: boolean };
@@ -44,6 +44,8 @@ export function FlowEditor({ item, onChange, collapsible = true, moveTargets }: 
   const [colors] = useSheetColors();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
+  // the part just added (its place in the flow): it opens with an empty line ready to type in
+  const [fresh, setFresh] = useState<{ start: number; n: number } | null>(null);
   const orderOf = (gs: Group[]) => gs.flatMap((g) => Array(g.count).fill(g.id + (g.collapsed ? "*" : "")));
   const setOrder = (gs: Group[]) => onChange({ order: orderOf(gs) });
   const move = (i: number, by: number) => setOrder(arrayMove(groups, i, i + by));
@@ -70,12 +72,32 @@ export function FlowEditor({ item, onChange, collapsible = true, moveTargets }: 
     const back = item.transpose ? { ...next, lines: next.lines.map((l) => ({ ...l, chords: l.chords.map((c) => ({ ...c, name: transposeChord(c.name, -item.transpose, item.originalKey ?? undefined) })) })) } : next;
     onChange({ content: serialize(sections.map((s, i) => (i === si ? back : s))) });
   };
-  const addPart = () => {
-    const label = prompt("Nama bagian baru (mis. Tag, Interlude 2):")?.trim();
-    if (!label) return;
+  /** A new empty part before groups[at] (at = groups.length: at the end). */
+  const addPart = (label: string, at: number) => {
     const id = "s" + sections.length;
-    onChange({ content: serialize([...sections, { id, label, type: typeOfLabel(label), lines: [{ text: "", chords: [] }] }]), order: [...item.order, id] });
+    const before = orderOf(groups.slice(0, at));
+    onChange({ content: serialize([...sections, { id, label, type: typeOfLabel(label), lines: [] }]), order: [...before, id, ...orderOf(groups.slice(at))] });
+    setFresh({ start: before.length, n: (fresh?.n ?? 0) + 1 });
   };
+  const partMenu = (at: number, close: () => void) => (
+    <ul role="menu">
+      {PART_KINDS.map((k) => {
+        const label = newPartLabel(k, sections);
+        const top = k === "Intro" && at === groups.length && at > 0; // from the button under the song, an intro still opens it
+        return (
+          <li key={k}>
+            <button type="button" role="menuitem" className={menuItem} onClick={() => { close(); addPart(label, top ? 0 : at); }}>
+              {label}{top && <span className="ml-auto text-xs text-muted">paling atas</span>}
+            </button>
+          </li>
+        );
+      })}
+      <li role="separator" className="my-1 border-t border-white/10" />
+      <li>
+        <button type="button" role="menuitem" className={menuItem} onClick={() => { close(); const label = prompt("Nama bagian (mis. Tag, Solo gitar):")?.trim(); if (label) addPart(label, at); }}>Nama lain…</button>
+      </li>
+    </ul>
+  );
 
   return (
     <div style={{ ["--sheet-chord" as string]: colors.chord, color: colors.lyric }}>
@@ -84,9 +106,12 @@ export function FlowEditor({ item, onChange, collapsible = true, moveTargets }: 
           <ol className="space-y-1">
             {groups.map((g, i) => {
               const si = byId.get(g.id)!;
+              const isFresh = fresh?.start === g.start;
               return (
                 <Part
-                  key={keys[i]}
+                  key={keys[i] + (isFresh ? ":new" + fresh.n : "")}
+                  fresh={isFresh}
+                  addMenu={(close) => partMenu(i + 1, close)}
                   sortId={keys[i]}
                   s={shown[si]}
                   group={g}
@@ -109,6 +134,9 @@ export function FlowEditor({ item, onChange, collapsible = true, moveTargets }: 
       </DndContext>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Popover label="Tambah bagian baru" buttonClass="flex h-9 items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-bold text-ink hover:bg-white/20" button={<><PlusIcon className="size-4" />Tambah bagian</>} panelClass="w-60">
+          {(close) => partMenu(groups.length, close)}
+        </Popover>
         <select
           value=""
           onChange={(e) => {
@@ -123,14 +151,13 @@ export function FlowEditor({ item, onChange, collapsible = true, moveTargets }: 
             <option key={s.id} value={s.id}>{s.label}</option>
           ))}
         </select>
-        <button type="button" onClick={addPart} className="h-9 rounded-full bg-surface-2 px-4 text-sm font-semibold text-muted hover:text-ink">+ Bagian baru</button>
       </div>
     </div>
   );
 }
 
-function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove, canUp, canDown, onDuplicate, moveTo, options, fill }: {
-  sortId: string; s: Section; group: Group; collapsible: boolean; onToggle: () => void; onCount: (n: number) => void; onSave: (s: Section) => void;
+function Part({ sortId, s, group, fresh, addMenu, collapsible, onToggle, onCount, onSave, onMove, canUp, canDown, onDuplicate, moveTo, options, fill }: {
+  sortId: string; s: Section; group: Group; fresh: boolean; addMenu: (close: () => void) => React.ReactNode; collapsible: boolean; onToggle: () => void; onCount: (n: number) => void; onSave: (s: Section) => void;
   onMove: (by: number) => void; canUp: boolean; canDown: boolean; onDuplicate: () => void; options: string[];
   moveTo?: { label: string; go: () => void }[];
   fill?: { from: string; apply: () => void }; // a chordless verse that can take an earlier verse's chords
@@ -139,7 +166,7 @@ function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: sortId });
   const [editing, setEditing] = useState<number | null>(null);
   // a new line being typed, to go in at this index; blank lines are not stored, so it is only saved once it has content
-  const [adding, setAdding] = useState<{ at: number; melody: boolean } | null>(null);
+  const [adding, setAdding] = useState<{ at: number; melody: boolean } | null>(fresh && !s.lines.length ? { at: 0, melody: false } : null);
   const blank = (l: Line) => !l.text.trim() && !l.chords.length;
   const insert = (at: number, l: Line) => setLines([...s.lines.slice(0, at), l, ...s.lines.slice(at)]);
   const draft = (at: number, melody: boolean) => (
@@ -191,7 +218,8 @@ function Part({ sortId, s, group, collapsible, onToggle, onCount, onSave, onMove
         <span className="ml-auto flex items-center opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 has-[[data-open]]:opacity-100 [@media(hover:none)]:opacity-100">
           <button type="button" className={tool} onClick={() => onMove(-1)} disabled={!canUp} aria-label={`Pindahkan ${s.label} ke atas`} title="Pindah ke atas"><ChevronIcon className="size-4 rotate-90" /></button>
           <button type="button" className={tool} onClick={() => onMove(1)} disabled={!canDown} aria-label={`Pindahkan ${s.label} ke bawah`} title="Pindah ke bawah"><ChevronIcon className="size-4 -rotate-90" /></button>
-          <button type="button" className={tool} onClick={onDuplicate} aria-label={`Duplikat ${s.label}`} title="Duplikat jadi bagian baru di bawahnya (bisa dipindah & diedit terpisah)"><CopyIcon className="size-4" /></button>
+          <button type="button" className={`${tool} max-sm:hidden`} onClick={onDuplicate} aria-label={`Duplikat ${s.label}`} title="Duplikat jadi bagian baru di bawahnya (bisa dipindah & diedit terpisah)"><CopyIcon className="size-4" /></button>
+          <Popover label={`Tambah bagian di bawah ${s.label}`} buttonClass={tool} button={<PlusIcon className="size-4" />} panelClass="w-60">{addMenu}</Popover>
           <Popover label={`Opsi ${s.label}`} buttonClass={tool} button={<DotsIcon className="size-4" />} panelClass="w-60">
             {(close) => (
               <ul role="menu">

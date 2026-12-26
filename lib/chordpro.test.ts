@@ -349,3 +349,13 @@ test("slash chord with a minor-looking bass is kept and transposes", () => {
   assert.equal(transposeChord("D/F#m", 2), "E/G#m");
   assert.equal(transposeChord("D/F#", 2), "E/G#");
 });
+
+test("name of a new part follows the song's own parts", async () => {
+  const { newPartLabel } = await import("./chordpro");
+  const s = ["Verse 1", "Pre-Chorus", "Reff", "Verse 2"].map((label) => ({ label }));
+  assert.equal(newPartLabel("Intro", s), "Intro");
+  assert.equal(newPartLabel("Verse", s), "Verse 3");
+  assert.equal(newPartLabel("Chorus", s), "Reff 2");
+  assert.equal(newPartLabel("Pre-Chorus", s), "Pre-Chorus 2");
+  assert.equal(newPartLabel("Chorus", [{ label: "Pre-Chorus" }]), "Chorus");
+});

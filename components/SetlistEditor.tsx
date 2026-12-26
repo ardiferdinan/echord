@@ -243,7 +243,7 @@ function SongCard({ item, n, onChange, onRemove, onMergeNext }: { item: SetlistI
             <span className="text-sm font-semibold">Kunci</span>
             <TransposeControl value={item.transpose} onChange={(t) => onChange({ transpose: t })} originalKey={item.originalKey} />
           </div>
-          <p className="mb-2 text-xs text-muted">Klik suku kata untuk menaruh chord · ✎ edit lirik · ↑ ↓ atau geser penanda untuk memindah bagian · ⧉ duplikat · ⋯ opsi lain.</p>
+          <p className="mb-2 text-xs text-muted">Klik suku kata untuk menaruh chord · ✎ edit lirik · ↑ ↓ atau geser penanda untuk memindah bagian · + tambah bagian · ⧉ duplikat · ⋯ opsi lain.</p>
           {sources.length > 1 && (
             <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Sumber chord">
               <span className="font-semibold text-muted">Sumber chord:</span>
