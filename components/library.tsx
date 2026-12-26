@@ -92,7 +92,7 @@ export function TrackList({ songs, start = 0, showArtist = true }: { songs: Song
             )}
             <span className="min-w-0">
               <Link href={`/songs/${s.slug}`} className="block truncate font-semibold after:absolute after:inset-0 after:rounded-md">{s.title}</Link>
-              {showArtist && <span className="block truncate text-sm text-muted">{s.artist || "Tanpa nama penyanyi"}</span>}
+              {showArtist && <span className="block truncate text-sm text-muted">{s.also && `“${s.also}” · `}{s.artist || "Tanpa nama penyanyi"}</span>}
             </span>
           </span>
           <span role="cell" className="hidden truncate text-sm text-muted md:block">{s.album ?? ""}</span>

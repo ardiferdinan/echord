@@ -23,6 +23,7 @@ export type Song = {
   listen_url?: string; // filled at render time (Deezer), not stored
   version_of?: number | null; // set on an alternative source's chords (status 'version')
   version_count?: number; // search results: how many other sources this song has
+  also?: string | null; // search results: another source's title for this song, when that is what matched
   has_preview?: boolean; // list queries: a stored iTunes preview or a Deezer track to fetch one from
 };
 
@@ -56,6 +57,8 @@ async function artistCardPhotos(rows: ArtistCard[]): Promise<ArtistCard[]> {
   return rows.map((r) => ({ ...r, artwork_url: map.get(r.artist) ?? r.artwork_url }));
 }
 
+// Both searches also look at the titles other sources use ("God Is So Good" is found as "Ya Yesus Baik"):
+// the join gives that title when the song's own title does not match.
 // ponytail: ILIKE scan, switch to pg_trgm index when the catalog reaches thousands of songs
 export async function searchSongs(q: string, limit = 30): Promise<Song[]> {
   const t = q.trim();
@@ -63,25 +66,29 @@ export async function searchSongs(q: string, limit = 30): Promise<Song[]> {
   const like = `%${t}%`;
   return withArtistPhotos((await db()`
     select *, (preview_url is not null or deezer_id is not null) as has_preview, (select count(*) from songs v where v.version_of = songs.id)::int as version_count
-    from songs where status = 'published' and (title ilike ${like} or artist ilike ${like})
+      , case when title ilike ${like} then null else alt.t end as also
+    from songs left join (select version_of as vid, min(title) as t from songs where status = 'version' and title ilike ${like} group by 1) alt on alt.vid = songs.id
+    where status = 'published' and (title ilike ${like} or artist ilike ${like} or alt.t is not null)
     order by title limit ${limit}`) as Song[]);
 }
 
-export type SongCard = Pick<Song, "id" | "slug" | "title" | "artist" | "original_key" | "artwork_url" | "album" | "has_preview">;
+export type SongCard = Pick<Song, "id" | "slug" | "title" | "artist" | "original_key" | "artwork_url" | "album" | "has_preview" | "also">;
 
 /** Browse page: optional search, first letter or artist, alphabetical, paginated. */
 export async function listSongs({ q = "", letter = "", artist = "", page = 1, per = 48 }): Promise<{ songs: SongCard[]; total: number }> {
   const t = q.trim(), like = `%${t}%`;
   const rows = (await db()`
-    select id, slug, title, artist, original_key, artwork_url, album, (preview_url is not null or deezer_id is not null) as has_preview, count(*) over()::int as total
+    select id, slug, title, artist, original_key, artwork_url, album, (preview_url is not null or deezer_id is not null) as has_preview, count(*) over()::int as total,
+      case when title ilike ${like} then null else alt.t end as also
     from songs
+    left join (select version_of as vid, min(title) as t, bool_or(lower(title) = lower(${t})) as exact from songs where ${!!t} and status = 'version' and title ilike ${like} group by 1) alt on alt.vid = songs.id
     where status = 'published'
-      and (${!t} or title ilike ${like} or artist ilike ${like})
+      and (${!t} or title ilike ${like} or artist ilike ${like} or alt.t is not null)
       and (${!letter} or title ilike ${letter + "%"})
       and (${!artist} or artist = ${artist})
     order by
       -- search: best match first (exact title, starts with, contains), songs with a cover before those without
-      case when ${!t} then 0 when lower(title) = lower(${t}) then 0 when title ilike ${t + "%"} then 1 when title ilike ${like} then 2 else 3 end,
+      case when ${!t} then 0 when lower(title) = lower(${t}) or alt.exact then 0 when title ilike ${t + "%"} then 1 when title ilike ${like} or alt.t is not null then 2 else 3 end,
       case when ${!!t} and artwork_url is null then 1 else 0 end,
       lower(title)
     limit ${per} offset ${(Math.max(1, page) - 1) * per}`) as (SongCard & { total: number })[];
@@ -188,8 +195,9 @@ export async function importedUrls(): Promise<Set<string>> {
   return new Set(((await db()`select source_url from songs where source_url is not null`) as { source_url: string }[]).map((r) => r.source_url));
 }
 
+/** By slug; the slug of a song that became another one's version still opens the main song. */
 export async function getSong(slug: string): Promise<Song | undefined> {
-  return (await withArtistPhotos((await db()`select * from songs where slug = ${slug} and status = 'published'`) as Song[]))[0];
+  return (await withArtistPhotos((await db()`select m.* from songs s join songs m on m.id = coalesce(s.version_of, s.id) where s.slug = ${slug} and m.status = 'published'`) as Song[]))[0];
 }
 
 export const slugify = (s: string) =>

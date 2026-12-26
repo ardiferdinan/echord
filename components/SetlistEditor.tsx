@@ -378,6 +378,7 @@ function AddSong({ name, have, onAdd }: { name: string; have: Set<number>; onAdd
                     <span className="block truncate font-semibold">{s.title}</span>
                     <span className="block truncate text-sm text-muted">
                       {s.artist}{s.original_key ? ` · ${s.original_key}` : ""}
+                      {s.also ? ` · Judul lain: ${s.also}` : ""}
                       {s.version_count ? ` · ${s.version_count + 1} sumber` : ""}
                     </span>
                   </span>

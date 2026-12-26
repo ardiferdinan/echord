@@ -84,7 +84,7 @@ async function Results({ q, kind, page }: { q: string; kind: string; page: numbe
         <>
           {(songs.length > 0 || artists.length > 0) && (
             <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <section aria-label="Hasil teratas">
+              <section aria-label="Hasil teratas" className="min-w-0">
                 <h2 className="mb-3 text-2xl font-bold tracking-[-0.02em]">Hasil teratas</h2>
                 <Top q={q} song={songs[0]} artist={artists[0]} />
               </section>
@@ -131,6 +131,7 @@ function Top({ q, song, artist }: { q: string; song?: SongCard; artist?: Artist 
       <p className="mt-2 text-sm text-muted">
         <span className="rounded-full bg-black/40 px-2.5 py-1 text-xs font-bold text-ink">Lagu</span>
         {song.artist && <Link href={artistHref(song.artist)} className="relative z-10 ml-2 font-semibold text-ink hover:underline">{song.artist}</Link>}
+        {song.also && <span className="mt-2 block truncate">Judul lain: {song.also}</span>}
       </p>
       <div className="absolute bottom-5 right-5 z-10 flex items-center gap-3">
         <AddToSetlist song={song} size="lg" />
