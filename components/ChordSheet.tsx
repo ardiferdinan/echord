@@ -75,7 +75,7 @@ function SheetLine({ line, h, label, underMelody }: { line: Line; h?: ChordHandl
     );
   if (!line.chords.length)
     return (
-      <div className="flex min-h-[1.5em] items-end whitespace-pre-wrap">
+      <div className="plain-line flex min-h-[1.5em] items-end whitespace-pre-wrap">
         {line.text}
         <RepeatMark n={line.repeat} />
       </div>
@@ -85,7 +85,7 @@ function SheetLine({ line, h, label, underMelody }: { line: Line; h?: ChordHandl
   if (!line.text.trim()) {
     const cs = line.chords;
     return (
-      <div className={`min-h-[1.35em] whitespace-pre-wrap font-bold text-[var(--sheet-chord)] ${underMelody ? "font-mono text-[0.92em] tracking-wide" : ""}`}>
+      <div className={`chord-line min-h-[1.35em] whitespace-pre-wrap font-bold text-[var(--sheet-chord)] ${underMelody ? "font-mono text-[0.92em] tracking-wide" : ""}`}>
         {underMelody && <span aria-hidden className="invisible mr-[0.4em]">♪</span>}
         {cs.map((c, k) => (
           <Fragment key={k}>

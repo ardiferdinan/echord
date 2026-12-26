@@ -1,3 +1,15 @@
+/** Does this line take more than one row at this text size? (a lyric with chords is two rows of text high on its own) */
+const wrapped = (l: HTMLElement, font: number) => l.offsetHeight > font * (l.classList.contains("lyric-line") ? 3.8 : 2.2);
+
+/** Lines still too long for their column get smaller text of their own until they stay on one row (not below half size). */
+export function shrinkLongLines(sheet: HTMLElement, font: number, lines: string) {
+  for (const l of sheet.querySelectorAll<HTMLElement>(lines))
+    for (let k = 1; k > 0.5 && wrapped(l, font * k); ) {
+      k -= 0.03;
+      l.style.fontSize = `${font * k}px`;
+    }
+}
+
 /**
  * Fit a chord sheet into a fixed box: the largest text (from the start size down) that does not
  * spill, in the fewest columns that hold it at that size. `box` must have a fixed height and overflow hidden;
@@ -11,7 +23,7 @@ export function fitColumns(box: HTMLElement, sheet: HTMLElement, { start, min = 
     box.style.columnCount = cols > 1 ? String(cols) : "";
     sheet.style.fontSize = `${font}px`;
   };
-  const wraps = () => !!whole && font > 9 && [...sheet.querySelectorAll<HTMLElement>(whole)].some((l) => l.offsetHeight > font * (l.classList.contains("lyric-line") ? 3.8 : 2.2));
+  const wraps = () => !!whole && font > 9 && [...sheet.querySelectorAll<HTMLElement>(whole)].some((l) => wrapped(l, font));
   const spills = () => box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1 || wraps();
   for (;;) {
     for (let cols = 1; cols <= maxCols; cols++) {
