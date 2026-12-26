@@ -232,12 +232,30 @@ function chordTokensRaw(line: string) {
       at += part.length + 1;
       if (!part || CHORD_LINE_NOISE.test(part) || /^[.\/•%:;\-–—()]+$/.test(part)) continue;
       const name = chordWord(part);
+      const pair = name ? [] : part.split("-"); // "D-Bm": two chords in one beat
+      if (pair.length > 1 && pair.every(isChord)) {
+        let p = start;
+        for (const c of pair) {
+          out.push({ at: p, name: c });
+          p += c.length + 1;
+        }
+        continue;
+      }
       if (!name) return null;
       out.push({ at: start + (part.length - part.replace(/^\(+/, "").length), name });
     }
   }
   return out.length ? out : null;
 }
+
+/** A row of number notation: "33 32 53 2321 / 33 32 56 . (67i765)P", i = high 1; a "=> Sax" note or "Gitar" in front may stay. */
+function isMelodyRow(l: string) {
+  const t = l.replace(/\s*(<-+|-+>|=+>).*$/, "").replace(/^\s*\(?(gitar|guitar|gtr|piano|bass|melodi|melody|sax|brass|all|tutti)\)?\s*[:=>]*/i, "").replace(/(^|\s)(?:[2-9]x|x[2-9])(?=\s|$)/gi, " ");
+  const digits = t.match(/[0-7]/g)?.length ?? 0; // few notes need rests around them: "0  0  .  .  .  ."
+  return (digits >= 3 || (digits > 0 && t.trim().split(/\s+/).length >= 5)) && /^(?:[\s0-7i.,'’`´•·/|\\()\[\]:;\-–—_~=<>*^+#b{}]|\)P)+$/.test(t) && !/[A-Za-z]{2}/.test(t.replace(/i/g, ""));
+}
+const RULE_ROW = /^\s*(?:[-–—_=]\s*){3,}$/; // "- - - - - -": a line drawn between passages
+const isRule = (l: string) => /^\s*(?:[-–—_=]\s*){3,}>?\s*$/.test(l.replace(REPEAT, "")); // also "---" and "- - - ->x2": never a lyric that takes chords
 
 export type Imported = { title?: string; artist?: string; key: string; content: string };
 
@@ -265,7 +283,7 @@ export function importText(raw: string): Imported {
   if (first >= 0) {
     const l = lines[first].trim();
     const parts = l.split(/\s+[-–—|]\s+/);
-    if (parts.length === 2 && !chordTokens(l) && !HEADER_RE.test(l)) {
+    if (parts.length === 2 && !isMelodyRow(l) && !chordTokens(l) && !HEADER_RE.test(l)) {
       [title, artist] = parts;
       lines.splice(first, 1);
     }
@@ -280,12 +298,20 @@ export function importText(raw: string): Imported {
     sections.push(cur);
   };
   const push = (l: Line) => {
-    if (!cur) open(hasHeaders ? "Intro" : `Verse ${++verseN}`);
+    if (!cur) open(!hasHeaders ? `Verse ${++verseN}` : l.text.trim() && !l.melody ? "Verse" : "Intro"); // before the first tag: sung lines are a verse
     cur!.lines.push(l);
   };
 
+  // "(4x)", "}4x", "-->x8" at the end of a number row repeat it
+  const melodyRow = (l: string) => {
+    const rep = l.match(REPEAT);
+    const text = rep && rep.index! > 0 && isMelodyRow(l.slice(0, rep.index)) ? l.slice(0, rep.index).replace(/\s*(?:-+>|\})\s*$/, "") : l;
+    return isMelodyRow(text) ? { text: text.replace(/[{}]/g, "").trim(), repeat: text === l ? undefined : Number(rep![1] ?? rep![2]) } : null;
+  };
+  const indent = (l: string) => l.length - l.trimStart().length;
+
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+    const line = RULE_ROW.test(lines[i]) ? "" : lines[i];
     const tag = !chordTokens(line) && line.match(BRACKET_TAG);
     if (tag) {
       open(noBrackets(tag[1]).replace(/\s+/g, " ")); // "[ Chorus (Overtone) ]", "[ Verse [English] ]": label as written
@@ -307,12 +333,18 @@ export function importText(raw: string): Imported {
       continue;
     }
     const ch = chordTokens(line);
+    const mel = !ch && melodyRow(line);
+    if (mel) {
+      push({ text: mel.text, chords: [], melody: true, ...(mel.repeat ? { repeat: mel.repeat } : {}) });
+      continue;
+    }
     if (!ch) {
       push({ text: noBrackets(line.replace(/\s+$/, "")), chords: [] });
       continue;
     }
     const next = lines[i + 1];
-    if (next !== undefined && next.trim() && !chordTokens(next) && !(HEADER_RE.test(next) && !chordTokens(next))) {
+    const nextMelody = next !== undefined && !chordTokens(next) && !!melodyRow(next);
+    if (next !== undefined && next.trim() && !nextMelody && !isRule(next) && !chordTokens(next) && !(HEADER_RE.test(next) && !chordTokens(next))) {
       // merge chord line with lyric line below it, by column
       const lastAt = ch.at(-1)!.at;
       const text = noBrackets(next.replace(/\s+$/, ""));
@@ -321,7 +353,9 @@ export function importText(raw: string): Imported {
       i++;
     } else {
       const rep = repeatOf(line);
-      push({ text: "", chords: ch.map((c, k) => ({ at: k, name: c.name })), ...(rep ? { repeat: rep } : {}) });
+      // next to a number row the chords keep their columns, so each sits at its beat
+      const beside = i > 0 && !chordTokens(lines[i - 1]) && melodyRow(lines[i - 1]) ? lines[i - 1] : nextMelody ? next : null;
+      push({ text: "", chords: ch.map((c, k) => ({ at: beside === null ? k : Math.max(0, c.at - indent(beside)), name: c.name })), ...(rep ? { repeat: rep } : {}) });
     }
   }
   for (const s of sections) while (s.lines.length && !s.lines.at(-1)!.text && !s.lines.at(-1)!.chords.length) s.lines.pop();

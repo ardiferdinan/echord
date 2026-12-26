@@ -201,7 +201,7 @@ export function ChordSheet({ sections, fontSize = 17, interactive = true, number
             <ChordBars key={k} line={l} h={interactive ? pop.handlers : undefined} label={numberKey && s.key ? (c) => toNumber(c, s.key!) : label} />
           ))}
           {!s.collapsed && !chordsOnly && s.lines.map((l, k) => (
-            <SheetLine key={k} line={l} underMelody={s.lines[k - 1]?.melody} h={interactive ? pop.handlers : undefined} label={numberKey && s.key ? (c) => toNumber(c, s.key!) : label} />
+            <SheetLine key={k} line={l} underMelody={s.lines[k - 1]?.melody || s.lines[k + 1]?.melody} h={interactive ? pop.handlers : undefined} label={numberKey && s.key ? (c) => toNumber(c, s.key!) : label} />
           ))}
         </section>
         ),

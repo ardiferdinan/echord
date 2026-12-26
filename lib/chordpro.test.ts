@@ -359,3 +359,21 @@ test("name of a new part follows the song's own parts", async () => {
   assert.equal(newPartLabel("Pre-Chorus", s), "Pre-Chorus 2");
   assert.equal(newPartLabel("Chorus", [{ label: "Pre-Chorus" }]), "Chorus");
 });
+
+test("import: number notation rows become melody lines, their chords keep the beat", () => {
+  const raw = "[ Intro ]\n  . 33 32 53 / .  .  .  .\n| D •  •  •  | •  •  •  • |\n  . 33 32 53 / .  .  .  .\n| Bm•  •  •  | •  •  •  • |\n- - - - - - - -\n  33 32 53 2321 / 33 32 56 . (67i765)P\n| Bm •  •  •    | G  •  •  •  |\n\n[ Bridge ]\n| D  •  •  •    | G  •  •  •  |\n  33 32 53 2321 / 33 32 53 2321  (4x)\n\n[ Verse ]\nG       C\n24/7 in 365\nD\n10,000 reasons\n\n[ Outro ]\n  0  0  .  .  .  .\n| G  •  D-Bm  A |";
+  const [intro, bridge, verse, outro] = parseSections(importText(raw).content);
+  assert.deepEqual(intro.lines.filter((l) => l.melody).map((l) => l.text), [". 33 32 53 / .  .  .  .", ". 33 32 53 / .  .  .  .", "33 32 53 2321 / 33 32 56 . (67i765)P"]);
+  assert.deepEqual(intro.lines.at(-1)!.chords, [{ at: 0, name: "Bm" }, { at: 16, name: "G" }]);
+  assert.deepEqual(intro.lines[3].chords, [{ at: 0, name: "Bm" }]);
+  assert.ok(!intro.lines.some((l) => /[-|•]{1} [-|•]/.test(l.text)));
+  assert.deepEqual([bridge.lines[1].melody, bridge.lines[1].repeat], [true, 4]);
+  assert.deepEqual(verse.lines.map((l) => [l.text, !!l.melody]), [["24/7 in 365", false], ["10,000 reasons", false]]);
+  assert.deepEqual([outro.lines[0].melody, outro.lines[1].chords.map((c) => c.name)], [true, ["G", "D", "Bm", "A"]]);
+});
+
+test("import: untagged lines before the first tag are a verse when sung, an intro when only chords", () => {
+  const labels = (raw: string) => parseSections(importText(raw).content).map((s) => s.label);
+  assert.deepEqual(labels("C        F\nTuhan, kudatang\n\nRefrain:\nF     G\nMurnikanku"), ["Verse", "Refrain"]);
+  assert.deepEqual(labels("C  F  G\n\nReff\nF     G\nMurnikanku"), ["Intro", "Reff"]);
+});

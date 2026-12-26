@@ -2,7 +2,8 @@
 # requires-python = ">=3.10"
 # dependencies = ["scrapling[fetchers]>=0.5.1"]
 # ///
-"""Fetch chord pages one by one (personal use): jrchord.com, bukupujian2.blogspot.com. Prints one JSON object per line:
+"""Fetch chord pages one by one (personal use): jrchord.com, bukupujian2.blogspot.com,
+suaranafiri.giii-japan.org. Prints one JSON object per line:
 {url, title, artist, key, text} where text is the raw chords-over-lyrics block.
 Run: uv run scripts/scrape.py <url> [<url> ...]
 Plain HTTP only, 3 s between requests, no anti-bot bypass.
@@ -11,6 +12,7 @@ import json
 import re
 import sys
 import time
+from html import unescape
 
 from scrapling.fetchers import Fetcher
 
@@ -44,17 +46,37 @@ def bukupujian(page):
     return {"title": m.group(1) if artist else title, "artist": artist, "key": key, "bpm": None, "text": "\n".join(rest).strip("\n")}
 
 
-PARSERS = {"jrchord.com": jrchord, "bukupujian2.blogspot.com": bukupujian}
+def suaranafiri(page):
+    """suaranafiri.giii-japan.org: <pre id="song"> with the title, the writer (often missing), "Key: X", then chords over lyrics."""
+    pre = page.css("pre#song").first
+    if not pre:
+        return None
+    html = re.sub(r"<br\s*/?>", "\n", re.sub(r"\r?\n", "", str(pre.html_content)), flags=re.I)
+    lines = [l.rstrip() for l in unescape(re.sub(r"<[^>]+>", "", html)).replace("\u00a0", " ").strip().split("\n")]
+    at = next((i for i, l in enumerate(lines[:8]) if re.match(r"^\s*Key\s*:", l, re.I)), None)
+    if at is None:
+        return None
+    head = [l.strip() for l in lines[:at] if l.strip()]
+    key = re.sub(r"^\s*Key\s*:\s*", "", lines[at], flags=re.I).strip()
+    return {"title": head[0] if head else "", "artist": ", ".join(head[1:]), "key": key, "bpm": None, "text": "\n".join(lines[at + 1 :]).strip("\n")}
 
-for i, url in enumerate(sys.argv[1:]):
-    if i:
-        time.sleep(3)
-    try:
-        page = Fetcher.get(url, timeout=30)
-        host = re.sub(r"^www\.", "", url.split("/")[2])
-        parse = PARSERS.get(host, jrchord)
-        song = parse(page) if page.status == 200 else None
-        out = song or {"error": f"HTTP {page.status} / format tidak dikenali"}
-    except Exception as e:  # network hiccup: report and keep going
-        out = {"error": str(e)[:200]}
-    print(json.dumps({"url": url, **out}), flush=True)
+
+PARSERS = {"jrchord.com": jrchord, "bukupujian2.blogspot.com": bukupujian, "suaranafiri.giii-japan.org": suaranafiri}
+
+def main():
+    for i, url in enumerate(sys.argv[1:]):
+        if i:
+            time.sleep(3)
+        try:
+            page = Fetcher.get(url, timeout=30)
+            host = re.sub(r"^www\.", "", url.split("/")[2])
+            parse = PARSERS.get(host, jrchord)
+            song = parse(page) if page.status == 200 else None
+            out = song or {"error": f"HTTP {page.status} / format tidak dikenali"}
+        except Exception as e:  # network hiccup: report and keep going
+            out = {"error": str(e)[:200]}
+        print(json.dumps({"url": url, **out}), flush=True)
+
+
+if __name__ == "__main__":
+    main()
