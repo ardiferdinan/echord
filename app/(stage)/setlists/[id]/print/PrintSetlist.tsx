@@ -4,12 +4,13 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { transposeKey } from "@/lib/chordpro";
 import { fitColumns } from "@/lib/fit";
 import { useHydrated, useLocal, useSetlists, type SetlistItem } from "@/lib/storage";
-import { ChordSheet } from "@/components/ChordSheet";
+import { ChordSheet, useSheetColors } from "@/components/ChordSheet";
 import { TransposeControl } from "@/components/Controls";
 import { FlowEditor } from "@/components/FlowEditor";
-import { CloseIcon, PencilIcon } from "@/components/icons";
+import { ChevronIcon, CloseIcon, PencilIcon } from "@/components/icons";
 import { arranged } from "@/components/SetlistEditor";
 import { SheetColorButton } from "@/components/SheetColors";
+import { SendPdf } from "./SendPdf";
 
 const BASE = 15; // px, about 11pt on paper
 const LARGE = 21; // without covers: text starts this big and shrinks only as far as the page needs
@@ -27,6 +28,7 @@ export function PrintSetlist({ id }: { id: string }) {
   const [setlists, setSetlists] = useSetlists();
   const hydrated = useHydrated();
   const [cover, setCover] = useLocal("echord:print-cover", true);
+  const [colors] = useSheetColors();
   const scale = useSheetScale();
   const [editing, setEditing] = useState<string | null>(null); // item id
   const setlist = setlists.find((s) => s.id === id);
@@ -41,7 +43,7 @@ export function PrintSetlist({ id }: { id: string }) {
   return (
     <div className="print-root min-h-svh bg-[#3a3a3a] pb-10" style={{ ["--sheet-scale" as string]: scale }}>
       <div className="print-hide sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-panel px-4 py-3">
-        <Link href={`/setlists/${id}`} className="btn h-10">Kembali</Link>
+        <Link href={`/setlists/${id}`} className="btn h-10 max-sm:px-4" aria-label="Kembali"><span className="sm:hidden"><ChevronIcon className="size-4" /></span><span className="max-sm:hidden">Kembali</span></Link>
         <p className="min-w-0 flex-1 truncate text-sm text-muted max-sm:hidden">
           {setlist.name} · {setlist.items.length} lagu · satu lagu per lembar A4
         </p>
@@ -53,7 +55,8 @@ export function PrintSetlist({ id }: { id: string }) {
           ))}
         </div>
         <SheetColorButton light className="!bg-white max-sm:ml-auto" />
-        <button type="button" onClick={() => print()} className="btn btn-primary h-10">Cetak / simpan PDF</button>
+        <button type="button" onClick={() => print()} className="btn h-10 max-sm:px-4">Cetak</button>
+        <SendPdf name={setlist.name} stamp={JSON.stringify([setlist.updatedAt, cover, colors])} />
       </div>
       {edited && <EditPanel key={edited.id} item={edited} onChange={(p) => patch(edited.id, p)} onClose={() => setEditing(null)} />}
       {setlist.items.map((item, n) => (
@@ -121,7 +124,7 @@ function Page({ item, n, total, setName, cover, onEdit }: { item: SetlistItem; n
       <button type="button" onClick={onEdit} className="btn h-9 bg-panel" aria-label={`Edit bagian ${item.title}`}><PencilIcon className="size-4" />Edit bagian</button>
       <span className="min-w-0 truncate text-sm font-semibold text-white/80">{n}. {item.title}</span>
     </div>
-    <article className="print-page flex flex-col bg-white text-[#111] shadow-2xl">
+    <article className="print-page relative flex flex-col bg-white text-[#111] shadow-2xl">
       {!cover ? (
         // one slim row: the height the cover took goes to the chords and lyrics
         <header className="mb-[3mm] flex items-baseline gap-[3mm] border-b-2 border-[#111] pb-[1.5mm]">

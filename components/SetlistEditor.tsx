@@ -481,9 +481,19 @@ function ShareButton({ setlist, onShared }: { setlist: Setlist; onShared: (share
               {copied ? "✓" : "Salin"}
             </button>
           </div>
+          {/* computers go straight to WhatsApp Web; phones open the app (wa.me) */}
+          <a
+            className="btn btn-primary mt-2 w-full"
+            href={`${matchMedia("(pointer: coarse)").matches ? "https://wa.me/" : "https://web.whatsapp.com/send"}?text=${encodeURIComponent(`${setlist.name}\n${url}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Kirim link via WhatsApp
+          </a>
+          <Link href={`/setlists/${setlist.id}/print`} target="_blank" className="btn mt-2 w-full">Kirim sebagai PDF</Link>
           {"share" in navigator && (
-            <button className="btn btn-primary mt-2 w-full" onClick={() => navigator.share({ title: setlist.name, url }).catch(() => {})}>
-              Kirim via WhatsApp / lainnya
+            <button className="btn mt-2 w-full" onClick={() => navigator.share({ title: setlist.name, url }).catch(() => {})}>
+              Bagikan lewat aplikasi lain
             </button>
           )}
           {/* links made before covers were shared (or anything else was added) get today's version */}
