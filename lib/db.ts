@@ -156,6 +156,11 @@ export async function songKeys(): Promise<SongKey[]> {
   return (await db()`select id, title, artist, source_url, version_of from songs`) as SongKey[];
 }
 
+/** For the importer: every main song's chords and lyrics, to recognise a song by its words. */
+export async function publishedLyrics(): Promise<Pick<Song, "id" | "content">[]> {
+  return (await db()`select id, content from songs where status = 'published' and version_of is null`) as Pick<Song, "id" | "content">[];
+}
+
 export type Version = Pick<Song, "id" | "source_url" | "content" | "original_key" | "bpm">;
 /** Other sources' chords for a song (its own come first on the page). */
 export async function songVersions(id: number): Promise<Version[]> {

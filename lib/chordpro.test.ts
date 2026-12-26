@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { syllables, parseSections, serialize, transposeChord, fromChordRow, transposeKey, importText, diatonic, lineToChordPro, lyricsText } from "./chordpro";
+import { syllables, parseSections, serialize, transposeChord, fromChordRow, transposeKey, importText, diatonic, lineToChordPro, lyricsText, lyricPieces, sameLyrics } from "./chordpro";
 import { suggest, guitarVoicings, DEFAULT_CONTEXT } from "./voicing";
 
 const SONG = `{start_of_verse: Verse 1}
@@ -389,4 +389,11 @@ test("import: other chord spellings, a moving bass, glued chords and underscores
 test("lyrics only: words whole again, no chords, number rows or chord-only parts", () => {
   const text = lyricsText(parseSections("{start_of_part: Intro}\n[C] [G]\n{melody: 1 2 3}\n{end_of_part}\n{start_of_verse: Verse 1}\nKeajaiban [G]Ka  -     [D]sih - [E]Mu\nHale - lu-[C]ya   Bersama-sama\n[C] [G]\n\n\nYesus - Kau ajaib –\n\n{end_of_verse}"));
   assert.equal(text, "[Verse 1]\nKeajaiban KasihMu\nHalelu-ya Bersama-sama\n\nYesus - Kau ajaib");
+});
+
+test("same lyrics: split words and chords do not matter, another song with the same title does", () => {
+  const p = (l: string) => lyricPieces(`{start_of_verse: Verse}\n${l}\n{end_of_verse}`);
+  const a = p("[C]Ku bawa korban syukur ke dalam rumahMu Tuhan\nKu naikkan pujian bagi nama Yesus");
+  assert.ok(sameLyrics(a, p("Ku ba - wa kor - ban [G]syukur\nke dalam rumah - Mu Tuhan\nKunaikkan pujian bagi nama Yesus")));
+  assert.ok(!sameLyrics(a, p("Ku bawa hatiku yang hancur kepadaMu ya Bapa\nKu serahkan seluruh hidupku ke tanganMu")));
 });

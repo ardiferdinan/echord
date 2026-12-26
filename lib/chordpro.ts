@@ -292,6 +292,21 @@ export function lyricsOnly(sections: Section[]): Section[] {
 export const lyricsText = (sections: Section[]) =>
   lyricsOnly(sections).map((s) => [`[${s.label}]`, ...s.lines.map((l) => l.text + (l.repeat ? ` (${l.repeat}x)` : ""))].join("\n")).join("\n\n");
 
+/** The lyrics as overlapping 12-letter pieces, for sameLyrics(). */
+export function lyricPieces(content: string) {
+  const t = lyricsOnly(parseSections(content)).flatMap((s) => s.lines.map((l) => l.text)).join("").toLowerCase().replace(/[^a-z]/g, "");
+  return new Set(Array.from({ length: Math.max(0, t.length - 11) }, (_, i) => t.slice(i, i + 12)));
+}
+
+/** The same song typed by two sites? Most of the shorter lyric is in the other one (spacing and spelling drift aside). */
+export function sameLyrics(a: Set<string>, b: Set<string>) {
+  const [few, many] = a.size < b.size ? [a, b] : [b, a];
+  if (few.size < 30) return false;
+  let n = 0;
+  for (const p of few) if (many.has(p)) n++;
+  return n / few.size >= 0.6;
+}
+
 export type Imported = { title?: string; artist?: string; key: string; content: string };
 
 export function importText(raw: string): Imported {

@@ -7,8 +7,8 @@
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
-import { importText } from "../lib/chordpro";
-import { importedUrls, insertSong, songKeys } from "../lib/db";
+import { importText, lyricPieces, sameLyrics } from "../lib/chordpro";
+import { importedUrls, insertSong, publishedLyrics, songKeys } from "../lib/db";
 import { artistMatches, norm, similar } from "../lib/enrich";
 
 type Row = { url: string; error?: string; title: string; artist: string; key: string; bpm: number | null; lang?: string; text: string; versionOf?: null }; // versionOf null: same title as a song we have, but another song
@@ -22,7 +22,7 @@ if (letter) urls = urls.filter((u) => new URL(u).pathname.slice(1).startsWith(le
 const done = save ? await importedUrls() : new Set<string>();
 urls = urls.filter((u) => !done.has(u));
 
-// --jsonl: a song we already have (same title, same or unknown artist) from ANOTHER site becomes a version
+// --jsonl: a song we already have (same title, same or unknown artist; or similar title, same lyrics) from ANOTHER site becomes a version
 // of it (status 'version'); from the same site (PsalmNote's "-2" duplicate pages) it is skipped
 let rows: AsyncIterable<string> | string[];
 let skipped = 0;
@@ -37,12 +37,20 @@ if (jsonl) {
   const sameNum = (a: string, b: string) => !num(a) || !num(b) || num(a) === num(b);
   const match = (r: Row) =>
     have.find((h) => similar(norm(h.title), norm(r.title)) >= 0.9 && sameNum(h.title, r.title) && (!named(h.artist) || !named(r.artist) || artistMatches(h.artist!, r.artist)));
+  // sites credit the writer or the singer, so the names can differ for one song: same lyrics under a similar title count too
+  const lyrics = new Map((await publishedLyrics()).map((s) => [s.id, lyricPieces(s.content)]));
+  const bare = (t: string) => norm(t.replace(/\([^)]*\)/g, " "));
+  const matchLyrics = (r: Row) => {
+    const near = have.filter((h) => lyrics.has(h.id) && !/medley/i.test(h.title) && similar(bare(h.title), bare(r.title)) >= 0.6);
+    const mine = near.length && !r.error ? lyricPieces(importText(r.text).content) : null;
+    return mine ? near.find((h) => lyrics.get(h.id)!.size <= 2 * mine.size && sameLyrics(lyrics.get(h.id)!, mine)) : undefined;
+  };
   const all = readFileSync(jsonl, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Row);
   const seen = new Set<string>(); // the crawl file can list a page twice
   const fresh = all.filter((r) => {
     if (done.has(r.url) || seen.has(r.url) || !["ind", "eng"].includes(r.lang ?? "")) return (skipped++, false);
     seen.add(r.url);
-    const m = match(r);
+    const m = match(r) ?? matchLyrics(r);
     if (m && (m.id < 0 || m.host === new URL(r.url).host)) return (skipped++, false);
     if (m && r.versionOf !== null) versionOf.set(r.url, m.id);
     else have.push({ id: -1, title: r.title, artist: r.artist, host: new URL(r.url).host }); // new this run
