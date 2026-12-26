@@ -29,8 +29,8 @@ const deezer = async (q: string) => ((await get<{ data?: DeezerTrack[] }>(`https
 
 type Row = { id: number; title: string; artist: string | null };
 const rows = (await (retry
-  ? sql`select id, title, artist from songs where artwork_url is null order by id limit ${limit}`
-  : sql`select id, title, artist from songs where enriched_at is null order by id limit ${limit}`)) as Row[];
+  ? sql`select id, title, artist from songs where artwork_url is null and version_of is null order by id limit ${limit}`
+  : sql`select id, title, artist from songs where enriched_at is null and version_of is null order by id limit ${limit}`)) as Row[];
 console.log(`${rows.length} lagu akan dicek…`);
 
 let fromItunes = 0, fromDeezer_ = 0;

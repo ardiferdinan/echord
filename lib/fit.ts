@@ -21,7 +21,7 @@ export function fitSideways(box: HTMLElement, sheet: HTMLElement, { start, min, 
  * Fit a chord sheet into a fixed box: the largest text (from the start size down) that does not
  * spill, in the fewest columns that hold it at that size. `box` must have a fixed height and overflow hidden;
  * `sheet` is its only child (its font size is changed). `whole`: lines that must stay on one row (number
- * notation, with chords under its beats; ".lyric-line" = a lyric with its chords), as long as the text need not go under 9px for it.
+ * notation, with chords under its beats; ".lyric-line" = a lyric with its chords), as long as the text need not go under 9px for it (LINES: always).
  */
 export function fitColumns(box: HTMLElement, sheet: HTMLElement, { start, min = 9, maxCols = 2, whole }: { start: number; min?: number; maxCols?: number; whole?: string }) {
   let font = start;
@@ -30,7 +30,7 @@ export function fitColumns(box: HTMLElement, sheet: HTMLElement, { start, min = 
     box.style.columnCount = cols > 1 ? String(cols) : "";
     sheet.style.fontSize = `${font}px`;
   };
-  const wraps = () => !!whole && font > 9 && [...sheet.querySelectorAll<HTMLElement>(whole)].some((l) => wrapped(l, font));
+  const wraps = () => !!whole && (font > 9 || whole === LINES) && [...sheet.querySelectorAll<HTMLElement>(whole)].some((l) => wrapped(l, font));
   // room left over: start a medley's next song in a new column, then keep parts from splitting over two columns
   const settle = () => {
     for (const [els, attr] of [["h3:not(:first-child)", "data-col"], ["section", "data-whole"]])

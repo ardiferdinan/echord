@@ -29,7 +29,7 @@ export function Popover({
     if (!t || !el) return;
     const { width: w, height: h } = el.getBoundingClientRect();
     const below = t.bottom + 6 + h <= innerHeight - 8 || t.top < h + 14;
-    el.style.top = `${Math.max(8, below ? t.bottom + 6 : t.top - 6 - h)}px`;
+    el.style.top = `${Math.max(8, Math.min(below ? t.bottom + 6 : t.top - 6 - h, innerHeight - h - 8))}px`; // never off a short screen
     const left = t.left < innerWidth / 2 ? t.left : t.right - w; // open toward the middle of the screen
     el.style.left = `${Math.min(Math.max(8, left), innerWidth - w - 8)}px`;
   };

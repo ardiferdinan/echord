@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* stage mode: a phone, upright or on its side (land), against anything bigger (desk) */
+@custom-variant phone { @media (max-width: 639px), (max-height: 500px) { @slot; } }
+@custom-variant land { @media (min-width: 640px) and (max-height: 500px) { @slot; } }
+@custom-variant desk { @media (min-width: 640px) and (min-height: 501px) { @slot; } }
 
 /*
  * Dark only, Spotify-style (DESIGN.md). Panels float on black; one green accent.
@@ -240,6 +244,15 @@ body {
   background-size: 14px;
 }
 
+/* "show all" on a phone: one slim title row, the room goes to the chords */
+@media (max-width: 639px), (max-height: 500px) {
+  .stage-head-fit { margin-bottom: 0.5rem; }
+  .stage-head-fit > span, .stage-head-fit [data-edit] { display: none; }
+  .stage-head-fit > div { display: flex; width: 100%; align-items: center; gap: 0.75rem; }
+  .stage-head-fit h1 { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+  .stage-head-fit p { margin: 0; flex-wrap: nowrap; white-space: nowrap; font-size: 12px; }
+  .stage-head-fit p > span { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; padding-block: 0.15rem; }
+}
 /* stage pill floating over a white sheet (phones): a soft shadow and a hairline edge, not a dark band */
 .stage-light .stage-pill { box-shadow: 0 6px 20px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.06); }
 
