@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { syllables, parseSections, serialize, transposeChord, fromChordRow, transposeKey, importText, diatonic, lineToChordPro } from "./chordpro";
+import { syllables, parseSections, serialize, transposeChord, fromChordRow, transposeKey, importText, diatonic, lineToChordPro, lyricsText } from "./chordpro";
 import { suggest, guitarVoicings, DEFAULT_CONTEXT } from "./voicing";
 
 const SONG = `{start_of_verse: Verse 1}
@@ -384,4 +384,9 @@ test("import: other chord spellings, a moving bass, glued chords and underscores
   assert.deepEqual(names("Am   /G   D/F#  /E"), ["Am", "Am/G", "D/F#", "D/E"]);
   assert.deepEqual(names("F  EmAm  G/FC/E D-Bm C-D-E"), ["F", "Em", "Am", "G/F", "C/E", "D", "Bm", "C", "D", "E"]);
   assert.deepEqual(names("__D____F#m__G"), ["D", "F#m", "G"]);
+});
+
+test("lyrics only: words whole again, no chords, number rows or chord-only parts", () => {
+  const text = lyricsText(parseSections("{start_of_part: Intro}\n[C] [G]\n{melody: 1 2 3}\n{end_of_part}\n{start_of_verse: Verse 1}\nKeajaiban [G]Ka  -     [D]sih - [E]Mu\nHale - lu-[C]ya   Bersama-sama\n[C] [G]\n\n\nYesus - Kau ajaib –\n\n{end_of_verse}"));
+  assert.equal(text, "[Verse 1]\nKeajaiban KasihMu\nHalelu-ya Bersama-sama\n\nYesus - Kau ajaib");
 });

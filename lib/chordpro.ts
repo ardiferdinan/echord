@@ -273,6 +273,25 @@ function isMelodyRow(l: string) {
 const RULE_ROW = /^\s*(?:[-–—_=]\s*){3,}$/; // "- - - - - -": a line drawn between passages
 const isRule = (l: string) => /^\s*(?:[-–—_=]\s*){3,}>?\s*$/.test(l.replace(REPEAT, "")); // also "---" and "- - - ->x2": never a lyric that takes chords
 
+/** Only the words: no chords, number rows or chord-only parts, and words spread out to fit chords ("Ka -   sih - Mu") whole again. */
+export function lyricsOnly(sections: Section[]): Section[] {
+  const words = (t: string) =>
+    t.replace(/(?<=\p{L}['’]?)(?:\s+[-–—]+\s*|[-–—]+\s+)(?=['’]?\p{Ll}|(?:Mu|Ku|Nya)(?!\p{L}))/gu, "") // a syllable break, not a dash
+      .replace(/(?<=\p{L})\s+[-–—]+\s*$/u, "").replace(/\s+/g, " ").trim();
+  return sections.flatMap((s) => {
+    const lines = s.lines
+      .filter((l) => !l.melody && (l.text.trim() || !l.chords.length))
+      .map((l) => ({ ...l, text: words(l.text), chords: [] }))
+      .filter((l, i, all) => l.text || (i > 0 && all[i - 1].text)); // one blank line between stanzas
+    while (lines.length && !lines.at(-1)!.text) lines.pop();
+    return lines.some((l) => /\p{L}/u.test(l.text)) ? [{ ...s, lines }] : [];
+  });
+}
+
+/** Lyrics as plain text to paste in a chat or a slide. */
+export const lyricsText = (sections: Section[]) =>
+  lyricsOnly(sections).map((s) => [`[${s.label}]`, ...s.lines.map((l) => l.text + (l.repeat ? ` (${l.repeat}x)` : ""))].join("\n")).join("\n\n");
+
 export type Imported = { title?: string; artist?: string; key: string; content: string };
 
 export function importText(raw: string): Imported {

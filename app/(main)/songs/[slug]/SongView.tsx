@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, ViewTransition } from "react";
-import { detectKey, parseSections, transposeKey, transposeSections, type Section } from "@/lib/chordpro";
+import { detectKey, lyricsOnly, lyricsText, parseSections, transposeKey, transposeSections, type Section } from "@/lib/chordpro";
 import type { Song, Version } from "@/lib/db";
 import { useRouter } from "next/navigation";
 import { makePrimary } from "./actions";
@@ -16,7 +16,7 @@ import { AddToSetlist } from "@/components/AddToSetlist";
 import { ChordShapes } from "@/components/ChordShapes";
 import { SheetColorButton } from "@/components/SheetColors";
 import { usePlayer } from "@/components/player/PlayerProvider";
-import { ChordIcon, CloseIcon, NoteIcon, SlidersIcon } from "@/components/icons";
+import { CheckCircleIcon, ChordIcon, CloseIcon, CopyIcon, NoteIcon, SlidersIcon } from "@/components/icons";
 import { Popover } from "@/components/Popover";
 import { artistHref } from "@/components/library";
 
@@ -49,6 +49,8 @@ export function SongView({ song: base, versions = [] }: { song: Song; versions?:
   const [ctx] = useBandContext();
   const target = song.original_key ? transposeKey(song.original_key, transpose) : undefined;
   const sections = useMemo(() => transposeSections(parseSections(song.content), transpose, target), [song.content, transpose, target]);
+  const [wordsOnly, setWordsOnly] = useState(false);
+  const words = useMemo(() => lyricsOnly(sections), [sections]);
   const playable = !!(song.preview_url || song.deezer_id);
   // picking a song starts its preview in the player bar
   const { cue } = usePlayer();
@@ -62,9 +64,17 @@ export function SongView({ song: base, versions = [] }: { song: Song; versions?:
   }, [song.id, playable]);
   const meta = [song.album, song.release_year, target && `Kunci ${target}`, song.bpm && `${song.bpm} BPM`].filter(Boolean);
 
+  const wordsToggle = (
+    <button type="button" onClick={() => setWordsOnly(!wordsOnly)} aria-pressed={wordsOnly} title={wordsOnly ? "Tampilkan chord lagi" : "Sembunyikan chord"} className="h-10 shrink-0 whitespace-nowrap rounded-full bg-surface-2 px-4 text-sm font-bold text-muted transition hover:text-ink aria-pressed:bg-ink aria-pressed:text-app">
+      Lirik saja
+    </button>
+  );
+  const copyWords = <CopyLyrics text={`${song.title}${song.artist ? `\n${song.artist}` : ""}\n\n${lyricsText(sections)}`} />;
+
   const view = (
     <>
       <NumbersControl value={numbers} onChange={setNumbers} />
+      {words.length > 0 && <>{wordsToggle}{copyWords}</>}
       <FontControl value={font} onChange={setFont} />
       <SheetColorButton className="bg-surface-2" />
       {song.apple_url && (
@@ -123,6 +133,7 @@ export function SongView({ song: base, versions = [] }: { song: Song; versions?:
               <Row label="Chord"><NumbersControl value={numbers} onChange={setNumbers} /></Row>
               <Row label="Ukuran teks"><FontControl value={font} onChange={setFont} /></Row>
               <Row label="Warna teks"><SheetColorButton className="bg-surface-2" /></Row>
+              {words.length > 0 && <Row label="Lirik"><span className="flex gap-2">{wordsToggle}{copyWords}</span></Row>}
               {song.apple_url && (
                 <a href={song.apple_url} target="_blank" rel="noopener noreferrer" className="border-t border-line pt-3 font-bold text-muted hover:text-ink">Dengarkan di Apple Music ↗</a>
               )}
@@ -159,7 +170,7 @@ export function SongView({ song: base, versions = [] }: { song: Song; versions?:
           {/* below xl the shapes rail is hidden: the same panel opens from here as a sheet */}
           <ShapesSheet sections={sections} label={ctx.instrument === "piano" ? "Piano" : ctx.guitarType === "electric" ? "Gitar elektrik" : "Gitar akustik"} />
           <div id="chords" className="scroll-mt-40" />
-          <ChordSheet sections={sections} fontSize={font} numberKey={numbers ? target || detectKey(sections) : undefined} />
+          <ChordSheet sections={wordsOnly && words.length ? words : sections} fontSize={font} numberKey={numbers ? target || detectKey(sections) : undefined} />
         </div>
         <aside className="hidden xl:block" aria-label="Bentuk chord"><ChordShapes sections={sections} className="sticky top-40 max-h-[calc(100svh-16rem)]" /></aside>
       </div>
@@ -168,6 +179,19 @@ export function SongView({ song: base, versions = [] }: { song: Song; versions?:
 }
 
 
+function CopyLyrics({ text }: { text: string }) {
+  const [state, setState] = useState<"" | "ok" | "fail">("");
+  const copy = async () => {
+    setState(await navigator.clipboard.writeText(text).then(() => "ok" as const, () => "fail" as const));
+    setTimeout(() => setState(""), 2000);
+  };
+  return (
+    <button type="button" onClick={copy} aria-live="polite" className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-surface-2 px-4 text-sm font-bold text-muted transition hover:text-ink">
+      {state === "ok" ? <CheckCircleIcon className="size-4" /> : <CopyIcon className="size-4" />}
+      {state === "ok" ? "Tersalin" : state === "fail" ? "Gagal menyalin" : "Salin lirik"}
+    </button>
+  );
+}
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
