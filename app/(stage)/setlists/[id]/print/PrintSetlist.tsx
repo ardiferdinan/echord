@@ -115,7 +115,13 @@ function Page({ item, n, total, setName, cover, onEdit }: { item: SetlistItem; n
     const el = body.current;
     if (!el) return;
     const sheet = el.firstElementChild as HTMLElement;
-    if (!fitColumns(el, sheet, { start: cover ? BASE : LARGE, min: SMALL, whole: ".melody-line" }).fits) fitColumns(el, sheet, { start: SMALL, min: 6, maxCols: 3, whole: ".melody-line" });
+    const largest = () => {
+      const r = fitColumns(el, sheet, { start: cover ? BASE : LARGE, min: SMALL, whole: ".melody-line" });
+      return r.fits ? r : fitColumns(el, sheet, { start: SMALL, min: 6, maxCols: 3, whole: ".melody-line" });
+    };
+    // up to an eighth smaller if that keeps every line on one row; else the largest text, with long lines wrapped
+    const { font } = largest();
+    if (!fitColumns(el, sheet, { start: font, min: Math.max(9.5, font * 0.87), maxCols: font < SMALL ? 3 : 2, whole: ".melody-line, .lyric-line" }).fits) largest();
   }, [item, cover]);
 
   return (

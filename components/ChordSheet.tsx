@@ -22,6 +22,10 @@ function units(line: Line) {
   return out.filter((u) => u.text || u.chords.length);
 }
 
+/** Units that wrap together: a word with a chord inside it (Di|a) never breaks in the middle, a chord after the last word stays with it. */
+const wordGroups = (us: ReturnType<typeof units>) =>
+  us.reduce<(typeof us)[]>((out, u, i) => (i && (!u.text || /\S$/.test(us[i - 1].text)) ? (out[out.length - 1].push(u), out) : [...out, [u]]), []);
+
 type ChordHandlers = { onEnter: (c: string, el: HTMLElement) => void; onLeave: () => void; onTap: (c: string, el: HTMLElement) => void };
 
 /** "2x" after a line that is played several times. */
@@ -103,25 +107,29 @@ function SheetLine({ line, h, label, underMelody }: { line: Line; h?: ChordHandl
     );
   }
   return (
-    <div className="flex flex-wrap items-end">
-      {units(line).map((u, i) => (
-        <span key={i} className="inline-flex flex-col">
-          <span className="h-[1.35em] pr-[0.5em] font-bold text-[var(--sheet-chord)]">
-            {u.chords.map((c, k) => (
-              <button
-                key={k}
-                type="button"
-                className="-mx-1 mr-0.5 cursor-pointer rounded px-1 underline-offset-4 transition hover:bg-accent-soft hover:underline"
-                onMouseEnter={(e) => h?.onEnter(c, e.currentTarget)}
-                onMouseLeave={() => h?.onLeave()}
-                onClick={(e) => h?.onTap(c, e.currentTarget)}
-                title={label(c) !== c ? c : undefined}
-              >
-                {label(c)}
-              </button>
-            ))}
-          </span>
-          {line.text && <span className="whitespace-pre">{u.text || " "}</span>}
+    <div className="lyric-line flex flex-wrap items-end">
+      {wordGroups(units(line)).map((g, j) => (
+        <span key={j} className="inline-flex max-w-full flex-wrap items-end">
+          {g.map((u, i) => (
+            <span key={i} className="inline-flex flex-col">
+              <span className="h-[1.35em] pr-[0.5em] font-bold text-[var(--sheet-chord)]">
+                {u.chords.map((c, k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className="-mx-1 mr-0.5 cursor-pointer rounded px-1 underline-offset-4 transition hover:bg-accent-soft hover:underline"
+                    onMouseEnter={(e) => h?.onEnter(c, e.currentTarget)}
+                    onMouseLeave={() => h?.onLeave()}
+                    onClick={(e) => h?.onTap(c, e.currentTarget)}
+                    title={label(c) !== c ? c : undefined}
+                  >
+                    {label(c)}
+                  </button>
+                ))}
+              </span>
+              {line.text && <span className="whitespace-pre">{u.text || " "}</span>}
+            </span>
+          ))}
         </span>
       ))}
       {/* chords only (E B A 2x): the badge sits in the middle of the chord row */}
