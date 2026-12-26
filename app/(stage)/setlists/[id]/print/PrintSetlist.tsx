@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { transposeKey } from "@/lib/chordpro";
-import { fitColumns, shrinkLongLines } from "@/lib/fit";
+import { fitColumns, LINES } from "@/lib/fit";
 import { useHydrated, useLocal, useSetlists, type SetlistItem } from "@/lib/storage";
 import { ChordSheet, useSheetColors } from "@/components/ChordSheet";
 import { TransposeControl } from "@/components/Controls";
@@ -14,7 +14,6 @@ import { SendPdf } from "./SendPdf";
 
 const BASE = 15; // px, about 11pt on paper
 const LARGE = 21; // without covers: text starts this big and shrinks only as far as the page needs
-const LINES = ".melody-line, .lyric-line, .plain-line, .chord-line";
 const SMALL = 13; // below this a third column is worth it
 
 const onResize = (cb: () => void) => {
@@ -111,19 +110,15 @@ function Page({ item, n, total, setName, cover, onEdit }: { item: SetlistItem; n
   const key = item.originalKey ? transposeKey(item.originalKey, item.transpose) : null;
   const sections = arranged(item);
 
-  // fit: the largest text in one or two columns; a long song that would get small text may use three
+  // fit: one text size for the whole sheet, the largest that keeps every line on one row
   useLayoutEffect(() => {
     const el = body.current;
     if (!el) return;
     const sheet = el.firstElementChild as HTMLElement;
-    sheet.querySelectorAll<HTMLElement>(LINES).forEach((l) => (l.style.fontSize = "")); // from an earlier fit
-    const largest = () => {
-      const r = fitColumns(el, sheet, { start: cover ? BASE : LARGE, min: SMALL, whole: ".melody-line" });
-      return r.fits ? r : fitColumns(el, sheet, { start: SMALL, min: 6, maxCols: 3, whole: ".melody-line" });
-    };
-    // up to an eighth smaller if that keeps every line on one row; else the largest text, and only the lines that are too long get smaller
-    const { font } = largest();
-    if (!fitColumns(el, sheet, { start: font, min: Math.max(9.5, font * 0.87), maxCols: font < SMALL ? 3 : 2, whole: LINES }).fits) shrinkLongLines(sheet, largest().font, LINES);
+    const start = cover ? BASE : LARGE;
+    if (fitColumns(el, sheet, { start, min: 9.5, maxCols: 3, whole: LINES }).fits) return;
+    // a line too long even then (or a very long song): readable text, with long lines wrapped
+    if (!fitColumns(el, sheet, { start, min: SMALL, whole: ".melody-line" }).fits) fitColumns(el, sheet, { start: SMALL, min: 6, maxCols: 3, whole: ".melody-line" });
   }, [item, cover]);
 
   return (

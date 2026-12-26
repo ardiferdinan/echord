@@ -1,13 +1,20 @@
 /** Does this line take more than one row at this text size? (a lyric with chords is two rows of text high on its own) */
 const wrapped = (l: HTMLElement, font: number) => l.offsetHeight > font * (l.classList.contains("lyric-line") ? 3.8 : 2.2);
 
-/** Lines still too long for their column get smaller text of their own until they stay on one row (not below half size). */
-export function shrinkLongLines(sheet: HTMLElement, font: number, lines: string) {
-  for (const l of sheet.querySelectorAll<HTMLElement>(lines))
-    for (let k = 1; k > 0.5 && wrapped(l, font * k); ) {
-      k -= 0.03;
-      l.style.fontSize = `${font * k}px`;
+/** Every kind of line in a chord sheet: pass as `whole` to keep them all on one row, in one text size. */
+export const LINES = ".melody-line, .lyric-line, .plain-line, .chord-line";
+
+/** A song too long for its box, read by scrolling sideways: the most columns per screen (then the largest text) with every line on one row. */
+export function fitSideways(box: HTMLElement, sheet: HTMLElement, { start, min, maxCols }: { start: number; min: number; maxCols: number }) {
+  const lines = [...sheet.querySelectorAll<HTMLElement>(LINES)];
+  for (let cols = maxCols; cols > 0; cols--) {
+    box.style.columnCount = String(cols);
+    for (let font = start; font >= min; font -= 0.5) {
+      sheet.style.fontSize = `${font}px`;
+      if (!lines.some((l) => wrapped(l, font))) return true;
     }
+  }
+  return false;
 }
 
 /**

@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { fitColumns } from "@/lib/fit";
+import { fitColumns, fitSideways, LINES } from "@/lib/fit";
 import { detectKey, transposeKey } from "@/lib/chordpro";
 import { useLocal, useSetlists, type Setlist, type SetlistItem } from "@/lib/storage";
 import { ChordSheet } from "@/components/ChordSheet";
@@ -125,15 +125,24 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  // show all: fit the song into the space left on screen (more columns, then smaller text); refit on resize
+  // every line on one row, in one text size (at most the A+ size); refit on resize.
+  // show all: also fit the whole song into the space left on screen, in more columns
   useLayoutEffect(() => {
     const el = fitBox.current;
-    if (!all || !el) return;
+    if (!el) return;
+    const sheet = el.firstElementChild as HTMLElement;
     const fit = () => {
+      if (!all) {
+        // a line too long even at 11px wraps, at the chosen size
+        if (!fitColumns(el, sheet, { start: font, min: 11, maxCols: 1, whole: LINES }).fits) sheet.style.fontSize = `${font}px`;
+        return;
+      }
       el.style.overflowX = "hidden";
       // about one column per 300px (2 to 4); a song too long even then keeps its extra columns to the right, scrollable sideways
-      const { fits } = fitColumns(el, el.firstElementChild as HTMLElement, { start: font, min: 10, maxCols: Math.min(4, Math.max(2, Math.floor(el.clientWidth / 300))) });
-      el.style.overflowX = fits ? "hidden" : "auto";
+      const o = { start: font, min: 10, maxCols: Math.min(4, Math.max(2, Math.floor(el.clientWidth / 300))) };
+      if (fitColumns(el, sheet, { ...o, whole: LINES }).fits) return;
+      // (12px at most there: the point is seeing much of the song at once)
+      if (fitSideways(el, sheet, { ...o, start: Math.min(font, 12) }) || !fitColumns(el, sheet, o).fits) el.style.overflowX = "auto";
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -142,7 +151,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
       ro.disconnect();
       // leave no fitted columns / font behind when "Semua" is switched off
       el.style.columnCount = el.style.overflowX = "";
-      (el.firstElementChild as HTMLElement | null)?.style.removeProperty("font-size");
+      sheet.style.removeProperty("font-size");
     };
   }, [all, bare, bars, i, font, numbers, shapes, item?.id, item?.transpose, item?.content]);
 
@@ -290,7 +299,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
         }}
         // a tap on an empty spot of the sheet (not a chord or a link) brings it back, or puts it away
         onClick={(e) => !(e.target as HTMLElement).closest("button, a, input, label") && setFab(!fab)}
-        onTouchStart={(e) => (touch.current = fitBox.current?.contains(e.target as Node) && fitBox.current.scrollWidth > fitBox.current.clientWidth ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+        onTouchStart={(e) => (touch.current = all && fitBox.current?.contains(e.target as Node) && fitBox.current.scrollWidth > fitBox.current.clientWidth ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY })}
         onTouchEnd={(e) => {
           const t = touch.current;
           if (!t) return;
@@ -325,7 +334,7 @@ export function Stage({ setlist, backHref, printHref, editHref, onTranspose }: {
                 <ChordSheet key="fit" sections={sheet} fontSize={font} chordsOnly={bars} numberKey={numbers ? key || detectKey(arranged(item)) : undefined} />
               </div>
             ) : (
-              <div key="scroll-box" className="px-2 sm:px-4">
+              <div key="scroll-box" ref={fitBox} className="px-2 sm:px-4">
                 <ChordSheet key="scroll" sections={sheet} fontSize={font} chordsOnly={bars} numberKey={numbers ? key || detectKey(arranged(item)) : undefined} />
               </div>
             )}
