@@ -31,11 +31,22 @@ export function fitColumns(box: HTMLElement, sheet: HTMLElement, { start, min = 
     sheet.style.fontSize = `${font}px`;
   };
   const wraps = () => !!whole && font > 9 && [...sheet.querySelectorAll<HTMLElement>(whole)].some((l) => wrapped(l, font));
+  // room left over: start a medley's next song in a new column, then keep parts from splitting over two columns
+  const settle = () => {
+    for (const [els, attr] of [["h3:not(:first-child)", "data-col"], ["section", "data-whole"]])
+      for (const el of sheet.querySelectorAll(els)) {
+        el.setAttribute(attr, "");
+        if (spills()) el.removeAttribute(attr);
+      }
+  };
+  sheet.querySelectorAll("[data-col], [data-whole]").forEach((el) => (el.removeAttribute("data-col"), el.removeAttribute("data-whole"))); // from an earlier fit
   const spills = () => box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1 || wraps();
   for (;;) {
     for (let cols = 1; cols <= maxCols; cols++) {
       set(cols);
-      if (!spills()) return { cols, font, fits: true };
+      if (spills()) continue;
+      if (cols > 1) settle();
+      return { cols, font, fits: true };
     }
     if (font <= min) return { cols: maxCols, font, fits: false };
     font -= 0.5;

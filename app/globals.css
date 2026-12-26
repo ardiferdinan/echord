@@ -189,6 +189,9 @@ body {
 /* fitted sheets (print, stage "show all"): a part may continue in the next column, but a line never splits and a part tag stays with its first line */
 .flow .chord-sheet section > div { break-inside: avoid; }
 .flow .chord-sheet section > div:first-child { break-after: avoid; margin-bottom: 0.4em; }
+.flow .chord-sheet [data-whole] { break-inside: avoid; } /* set by lib/fit.ts where there is room */
+.flow .chord-sheet h3 { break-after: avoid; }
+.flow .chord-sheet h3[data-col] { break-before: column; margin-top: 0; border: 0; padding-top: 0; }
 .flow .section-tag, .flow .section-badge { font-size: 0.72em; }
 .print-page { --tag-ink: #ffffff; --sheet-melody: #8a5a00; } /* white paper: tag text white, like the white stage */
 @page { size: A4; margin: 0; }
